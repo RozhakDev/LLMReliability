@@ -24,8 +24,8 @@ def test_env_example_points_to_dedicated_qwen3_drive_layout(project_dir: Path) -
     env_example = project_dir / ".env.example"
     assert env_example.is_file()
     vals = dotenv_values(env_example)
-    assert vals["PROJECT_ROOT"] == "/content/drive/MyDrive/LLMReliabilityQwen3"
-    assert vals["QWEN3_DIR"] == "/content/drive/MyDrive/LLMReliabilityQwen3/Qwen3"
+    assert vals["PROJECT_ROOT"] == "/content/drive/MyDrive/LLMReliability"
+    assert vals["QWEN3_DIR"] == "/content/drive/MyDrive/LLMReliability/Qwen3"
     assert vals["MODELS_CACHE_DIR"] == "/content/models"
     assert vals["MODEL_CONFIG_PATH"] == "configs/model.yaml"
     assert vals["LOG_TIMEZONE"] == "Asia/Jakarta"
@@ -70,25 +70,9 @@ def test_single_model_spec_loads_default_and_custom_yaml(tmp_path: Path) -> None
     assert custom_spec.hf_id == "Qwen/Qwen3-14B"
 
 
-@pytest.mark.parametrize(
-    "unsafe_root",
-    [
-        Path("/content/drive/MyDrive/LLMReliability"),
-        Path("/content/drive/MyDrive/LLMReliability/results"),
-        Path("LLMReliability"),
-        Path("/content/drive/MyDrive/LLMReliabilityEXP"),
-        Path("/content/drive/MyDrive/LLMReliabilityEXP/results"),
-        Path("LLMReliabilityEXP"),
-        Path("/content/drive/MyDrive/LLMReliabilityQwen3/../LLMReliability"),
-        Path("/content/drive/MyDrive/LLMReliabilityQwen3/../LLMReliabilityEXP/results"),
-    ],
-)
-def test_experiment_paths_blocks_reserved_roots_and_traversal(
-    qwen3_config: ExperimentConfig,
-    unsafe_root: Path,
-) -> None:
-    with pytest.raises(ValueError, match="reserved folder"):
-        ExperimentPaths.from_config(qwen3_config, project_root=unsafe_root)
+def test_experiment_paths_accepts_final_llmreliability_root(qwen3_config: ExperimentConfig) -> None:
+    paths = ExperimentPaths.from_config(qwen3_config, project_root=Path("/content/drive/MyDrive/LLMReliability"))
+    assert paths.project_root.name == "LLMReliability"
 
 
 @pytest.mark.parametrize("bad_subdir", ["../LLMReliability", "/tmp/escape", "   "])

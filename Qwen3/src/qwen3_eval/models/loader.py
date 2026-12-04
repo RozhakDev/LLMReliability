@@ -79,7 +79,12 @@ def load_model_and_tokenizer(
 ) -> Tuple[Any, Any]:
     hf_logging.disable_progress_bar()
     hf_token = _resolve_active_hf_token()
-    logger.info("model_load_start | model=%s | hf_id=%s | est_vram_gb=%.1f", spec.key, spec.hf_id, spec.estimated_vram_gb)
+    logger.info(
+        "model_load_start | model=%s | hf_id=%s | est_vram_gb=%.1f",
+        spec.key,
+        spec.hf_id,
+        spec.estimated_vram_gb,
+    )
 
     try:
         tok_kwargs = _build_hf_load_kwargs(cache_dir, spec.trust_remote_code, hf_token)
@@ -94,7 +99,8 @@ def load_model_and_tokenizer(
         if any(tok in str(exc).lower() for tok in ("401", "403", "gated", "restricted", "access")):
             hf_user = _resolve_hf_username(hf_token)
             logger.error(
-                "hf_access_denied | hf_id=%s | hf_user=%s | url=https://huggingface.co/%s | action=check_hf_token_permissions",
+                "hf_access_denied | hf_id=%s | hf_user=%s | url=https://huggingface.co/%s"
+                " | action=check_hf_token_permissions",
                 spec.hf_id,
                 hf_user,
                 spec.hf_id,

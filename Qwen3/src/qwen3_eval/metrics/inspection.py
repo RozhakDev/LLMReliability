@@ -3,13 +3,14 @@ from typing import Dict, List, Optional, Protocol
 import pandas as pd
 
 from qwen3_eval.config.settings import load_experiment_config
+from qwen3_eval.data.labels import format_logical_response
 from qwen3_eval.metrics.contingency import (
     build_paired_positional_frame,
     summarize_positional_contingency,
 )
 
 
-class ArtifactsProtocol(Protocol):
+class _ArtifactsProtocol(Protocol):
     @property
     def df_all(self) -> pd.DataFrame: ...
 
@@ -39,7 +40,7 @@ class ArtifactsProtocol(Protocol):
 
 
 def build_parsed_predictions_preview(
-    artifacts: ArtifactsProtocol,
+    artifacts: _ArtifactsProtocol,
     n_rows: int = 6,
 ) -> pd.DataFrame:
     source_df = artifacts.df_valid if not artifacts.df_valid.empty else artifacts.df_all
@@ -47,12 +48,8 @@ def build_parsed_predictions_preview(
         return pd.DataFrame()
 
     ordered = source_df.sort_values(["sample_id", "prompt_id", "position"]).head(max(n_rows, 1)).copy()
-    ordered["mapped_choice"] = ordered["logical_decision"].map(
-        lambda v: f"Resp. {v}" if v in (1, 2) else str(v)
-    )
-    ordered["mapped_human"] = ordered["logical_human"].map(
-        lambda v: f"Resp. {v}" if v in (1, 2) else str(v)
-    )
+    ordered["mapped_choice"] = ordered["logical_decision"].map(format_logical_response)
+    ordered["mapped_human"] = ordered["logical_human"].map(format_logical_response)
     preferred_cols = [
         c
         for c in (
@@ -76,7 +73,7 @@ def build_parsed_predictions_preview(
 
 
 def build_positional_bias_diagnostics(
-    artifacts: ArtifactsProtocol,
+    artifacts: _ArtifactsProtocol,
     alpha: Optional[float] = None,
 ) -> pd.DataFrame:
     resolved_alpha = alpha if alpha is not None else load_experiment_config().evaluation.alpha

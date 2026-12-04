@@ -7,7 +7,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from qwen3_eval.config import ExperimentConfig, ExperimentPaths
-from qwen3_eval.config.io_utils import atomic_write_via_temp
+from qwen3_eval.config.io_utils import atomic_write_parquet
 from qwen3_eval.config.schemas import DatasetConfig
 from qwen3_eval.data.schema import validate_dataset_schema
 
@@ -73,7 +73,7 @@ def _load_or_fetch_raw(
     logger.info("dataset_fetch | hf_id=%s | split=%s", ds_cfg.hf_id, ds_cfg.split)
     dataset = load_dataset(ds_cfg.hf_id, split=ds_cfg.split, cache_dir=str(datasets_cache_dir))
     df_raw = dataset.to_pandas()
-    atomic_write_via_temp(raw_path, lambda tmp: df_raw.to_parquet(tmp, index=False))
+    atomic_write_parquet(raw_path, df_raw)
     logger.info("dataset_saved | split=raw | rows=%d | path=%s", len(df_raw), raw_path)
     return df_raw
 
@@ -132,6 +132,6 @@ def prepare_evaluation_dataset(
         raise ValueError("Raw Bronze dataset failed schema verification.")
 
     df_eval, cohort_mode = _deduplicate_and_subsample(df_raw, target_sample_size, cfg.evaluation.random_seed, logger)
-    atomic_write_via_temp(eval_path, lambda tmp: df_eval.to_parquet(tmp, index=False))
+    atomic_write_parquet(eval_path, df_eval)
     logger.info("dataset_saved | split=eval | mode=%s | rows=%d | path=%s", cohort_mode, len(df_eval), eval_path)
     return df_eval

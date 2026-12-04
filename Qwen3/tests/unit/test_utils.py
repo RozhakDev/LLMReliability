@@ -27,7 +27,12 @@ def test_setup_logger_creates_dated_run_log_and_delayed_error_log(
     assert ok_files[0].name.startswith("qwen_ok_")
     assert not any(f.name.endswith("_errors.log") for f in ok_files)
 
-    err_logger = setup_logger("test.qwen3.err", log_dir=logs_dir, run_name="qwen_err", logging_config=qwen3_config.logging)
+    err_logger = setup_logger(
+        "test.qwen3.err",
+        log_dir=logs_dir,
+        run_name="qwen_err",
+        logging_config=qwen3_config.logging,
+    )
     try:
         raise RuntimeError("Simulated GPU OOM")
     except RuntimeError:

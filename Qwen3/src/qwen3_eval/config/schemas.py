@@ -32,8 +32,6 @@ class SubdirsConfig(_StrictModel):
 
 class WorkspaceConfig(_StrictModel):
     default_local_root: str = Field(min_length=1)
-    reserved_folder_names: Tuple[str, ...]
-    protected_drive_parents: Tuple[str, ...]
     subdirs: SubdirsConfig
 
 
@@ -94,8 +92,12 @@ class ArtifactsConfig(_StrictModel):
     metrics_summary_csv: str
     metrics_summary_parquet: str
     detailed_results_parquet: str
+    order_comparison_csv: str
+    positional_bias_csv: str
     domain_accuracy_csv: str
     prompt_stability_csv: str
+    verbosity_analysis_csv: str
+    flip_cases_csv: str
     executive_summary_csv: str
 
     @field_validator(
@@ -103,8 +105,12 @@ class ArtifactsConfig(_StrictModel):
         "metrics_summary_csv",
         "metrics_summary_parquet",
         "detailed_results_parquet",
+        "order_comparison_csv",
+        "positional_bias_csv",
         "domain_accuracy_csv",
         "prompt_stability_csv",
+        "verbosity_analysis_csv",
+        "flip_cases_csv",
         "executive_summary_csv",
     )
     @classmethod

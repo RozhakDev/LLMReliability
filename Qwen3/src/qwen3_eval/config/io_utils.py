@@ -46,6 +46,14 @@ def atomic_write_text(path: Path, content: str, encoding: str = "utf-8") -> None
     atomic_write_via_temp(path, _write)
 
 
+def atomic_write_csv(path: Path, df: Any) -> None:
+    atomic_write_via_temp(path, lambda tmp_path: df.to_csv(tmp_path, index=False))
+
+
+def atomic_write_parquet(path: Path, df: Any) -> None:
+    atomic_write_via_temp(path, lambda tmp_path: df.to_parquet(tmp_path, index=False))
+
+
 def read_valid_jsonl_records(
     jsonl_path: Path,
     required_fields: FrozenSet[str],

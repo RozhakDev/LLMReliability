@@ -319,3 +319,18 @@ def test_resolve_lazy_export_valid_and_missing_attr() -> None:
 
     with pytest.raises(AttributeError, match="has no attribute 'nonexistent'"):
         resolve_lazy_export("qwen3_eval.data", "nonexistent", {})
+
+
+def test_format_logical_response_and_position_consistency_ssot() -> None:
+    from qwen3_eval.data.labels import format_logical_response
+    from qwen3_eval.metrics import compute_position_consistency
+
+    assert format_logical_response(1) == "Resp. 1"
+    assert format_logical_response(2.0) == "Resp. 2"
+    assert format_logical_response(None) == "-"
+    assert format_logical_response(float("nan")) == "-"
+    assert format_logical_response("INVALID") == "INVALID"
+
+    assert compute_position_consistency(pd.DataFrame(columns=["AB", "BA"])) == 0.0
+    paired = pd.DataFrame([{"AB": 1, "BA": 1}, {"AB": 1, "BA": 2}, {"AB": 2, "BA": 2}, {"AB": 2, "BA": 1}])
+    assert compute_position_consistency(paired) == pytest.approx(50.0)

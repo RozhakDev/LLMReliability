@@ -290,3 +290,36 @@ def test_config_and_logger_imports_do_not_eagerly_load_heavy_ml_libs(project_dir
     )
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr or proc.stdout
+
+
+def test_no_dead_private_definitions_in_src_or_scripts(project_dir: Path) -> None:
+    targets = sorted(list((project_dir / "src").rglob("*.py")) + list((project_dir / "scripts").rglob("*.py")))
+    corpus = {p.relative_to(project_dir).as_posix(): p.read_text(encoding="utf-8") for p in targets}
+    dead = []
+    for rel, text in corpus.items():
+        tree = ast.parse(text, filename=rel)
+        for node in tree.body:
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            name = node.name
+            if not name.startswith("_") or (name.startswith("__") and name.endswith("__")):
+                continue
+            ref_count = sum(len(re.findall(rf"\b{re.escape(name)}\b", content)) for content in corpus.values())
+            if ref_count <= 1:
+                dead.append((rel, node.lineno, name))
+    assert not dead, f"Unused private definitions found: {dead}"
+
+
+def test_all_python_lines_within_pep8_limit(project_dir: Path) -> None:
+    targets = sorted(
+        list((project_dir / "src").rglob("*.py"))
+        + list((project_dir / "scripts").rglob("*.py"))
+        + list((project_dir / "tests").rglob("*.py"))
+    )
+    violations = []
+    for py_file in targets:
+        rel = py_file.relative_to(project_dir).as_posix()
+        for lineno, line in enumerate(py_file.read_text(encoding="utf-8").splitlines(), start=1):
+            if len(line) > 120:
+                violations.append((rel, lineno, len(line)))
+    assert not violations, f"Lines exceeding 120 chars found: {violations}"

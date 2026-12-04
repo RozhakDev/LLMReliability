@@ -132,8 +132,16 @@ def load_experiment_config(
     env_cfg = RuntimeSettings(**settings_kwargs)
 
     exp_yaml = Path(config_path) if config_path else _resolve_path(env_cfg.experiment_config_path, resolved_project_dir)
-    mod_yaml = Path(model_config_path) if model_config_path else _resolve_path(env_cfg.model_config_path, resolved_project_dir)
-    prm_yaml = Path(prompts_config_path) if prompts_config_path else _resolve_path(env_cfg.prompts_config_path, resolved_project_dir)
+    mod_yaml = (
+        Path(model_config_path)
+        if model_config_path
+        else _resolve_path(env_cfg.model_config_path, resolved_project_dir)
+    )
+    prm_yaml = (
+        Path(prompts_config_path)
+        if prompts_config_path
+        else _resolve_path(env_cfg.prompts_config_path, resolved_project_dir)
+    )
 
     yaml_cfg = ExperimentYAMLConfig.model_validate(load_yaml_mapping(exp_yaml, label="Experiment YAML config"))
 

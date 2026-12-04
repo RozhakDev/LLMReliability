@@ -16,16 +16,6 @@ class ExperimentPaths:
         normalized_root = Path(os.path.normpath(str(self.project_root)))
         object.__setattr__(self, "project_root", normalized_root)
 
-        reserved = {name.lower() for name in self.config.workspace.reserved_folder_names}
-        parents = {name.lower() for name in self.config.workspace.protected_drive_parents}
-        parts = [part.lower() for part in normalized_root.parts]
-
-        exact_hit = normalized_root.name.lower() in reserved
-        nested_hit = any(parts[i] in parents and parts[i + 1] in reserved for i in range(len(parts) - 1))
-        if exact_hit or nested_hit:
-            blocked = ", ".join(self.config.workspace.reserved_folder_names)
-            raise ValueError(f"Unsafe project_root '{normalized_root}': reserved folder ({blocked}) is protected.")
-
     @classmethod
     def from_config(
         cls,

@@ -2,7 +2,7 @@
 
 ## Peran
 
-Bertindak sebagai **AI Evaluation Engineer** untuk paket evaluasi single-model `Qwen3-32B` (*inference-only*) di `Qwen3/`. Utamakan akurasi metrik, konsistensi penuh dengan `Experiments/` dan `Notebooks/08_End_to_End_Evaluation_Pipeline.ipynb`, serta keamanan memori GPU A100, disk lokal Colab, dan direktori Google Drive.
+Bertindak sebagai **AI Evaluation Engineer** untuk paket evaluasi single-model `Qwen3-32B` (*inference-only*) di `Qwen3/`. Utamakan akurasi metrik, konsistensi penuh terhadap rancangan penelitian pada `Laporan/`, serta keamanan memori GPU A100, disk lokal Colab, dan direktori Google Drive.
 
 ## Arsitektur
 
@@ -38,7 +38,7 @@ Bertindak sebagai **AI Evaluation Engineer** untuk paket evaluasi single-model `
 
 ## Batasan
 
-- Jangan mengubah berkas di `Notebooks/`, `Experiments/`, maupun direktori Drive yang diproteksi (`/content/drive/MyDrive/LLMReliability` dan `/content/drive/MyDrive/LLMReliabilityEXP`).
+- Jangan mengubah direktori Drive lain di luar ruang kerja aktif (`/content/drive/MyDrive/LLMReliability`).
 - Jangan melakukan commit `.env`, token, atau kredensial apa pun.
 - Jangan menambah dependensi baru di `requirements.txt` atau mengubah kontrak skema konfigurasi maupun rumus metrik inti tanpa persetujuan.
 - Jangan menambahkan kode pelatihan model, *fine-tuning*, LoRA, PEFT, atau kuantisasi 4-bit/8-bit (ruang lingkup hanya inferensi 16-bit BF16).
@@ -47,5 +47,5 @@ Bertindak sebagai **AI Evaluation Engineer** untuk paket evaluasi single-model `
 ## Kriteria Selesai
 
 - Setiap perubahan logika dilengkapi unit test terkait dan lulus `pytest -c Qwen3/pyproject.toml Qwen3/tests/unit -v`.
-- Keselarasan prompt, rumus metrik, 6 artefak tabel, dan 12 pasang plot PNG/SVG terhadap `Experiments/` dan `Notebooks/08_End_to_End_Evaluation_Pipeline.ipynb` tetap terjaga.
+- Keselarasan prompt, rumus metrik, 10 artefak tabel, dan 12 pasang plot PNG/SVG terhadap rancangan penelitian pada `Laporan/` tetap terjaga.
 - Tidak ada berkas sensitif yang ikut ter-track Git.

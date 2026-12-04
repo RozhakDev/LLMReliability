@@ -1,10 +1,5 @@
 workspace:
-  default_local_root: "./LLMReliabilityQwen3_local"
-  reserved_folder_names:
-    - "LLMReliability"
-    - "LLMReliabilityEXP"
-  protected_drive_parents:
-    - "MyDrive"
+  default_local_root: "./LLMReliability_local"
   subdirs:
     data_raw: "data/raw"
     data_processed: "data/processed"
@@ -72,6 +67,10 @@ artifacts:
   metrics_summary_csv: "evaluation_metrics_summary.csv"
   metrics_summary_parquet: "evaluation_metrics_summary.parquet"
   detailed_results_parquet: "evaluation_results_detailed.parquet"
+  order_comparison_csv: "order_comparison_summary.csv"
+  positional_bias_csv: "positional_bias_summary.csv"
   domain_accuracy_csv: "domain_accuracy_summary.csv"
   prompt_stability_csv: "prompt_stability_summary.csv"
+  verbosity_analysis_csv: "verbosity_analysis_summary.csv"
+  flip_cases_csv: "flip_case_examples.csv"
   executive_summary_csv: "executive_summary_kpi.csv"

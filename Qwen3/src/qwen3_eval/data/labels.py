@@ -1,4 +1,5 @@
 import json
+import math
 from typing import Any, Tuple, Union
 
 
@@ -49,3 +50,17 @@ def map_positional_to_logical(choice: str, position: str) -> Union[int, str]:
     if position == "AB":
         return 1 if choice == "A" else 2
     return 2 if choice == "A" else 1
+
+
+def format_logical_response(value: Any) -> str:
+    if value is None:
+        return "-"
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        text = str(value)
+        return "-" if text in {"", "<NA>", "None", "nan", "NaN"} else text
+    if math.isnan(numeric):
+        return "-"
+    int_val = int(numeric)
+    return f"Resp. {int_val}" if int_val in (1, 2) else str(int_val)

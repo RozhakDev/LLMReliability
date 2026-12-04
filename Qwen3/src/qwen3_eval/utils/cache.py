@@ -1,6 +1,20 @@
 import logging
 from pathlib import Path
 import shutil
+from typing import Tuple
+
+
+def _hf_repo_folder(hf_id: str) -> str:
+    return f"models--{hf_id.replace('/', '--')}"
+
+
+def _hf_model_roots(models_cache_dir: Path) -> Tuple[Path, Path, Path]:
+    home_hf_dir = Path.home() / ".cache" / "huggingface"
+    return (
+        models_cache_dir,
+        models_cache_dir / "hub",
+        home_hf_dir / "hub",
+    )
 
 
 def _dir_size_bytes(path: Path) -> int:
@@ -54,13 +68,9 @@ def purge_other_hf_caches(
     models_cache_dir: Path,
     logger: logging.Logger,
 ) -> int:
-    active_folder = f"models--{active_hf_id.replace('/', '--')}"
+    active_folder = _hf_repo_folder(active_hf_id)
     home_hf_dir = Path.home() / ".cache" / "huggingface"
-    model_roots = (
-        models_cache_dir,
-        models_cache_dir / "hub",
-        home_hf_dir / "hub",
-    )
+    model_roots = _hf_model_roots(models_cache_dir)
     removed_count = 0
     for root in model_roots:
         if not root.exists() or not root.is_dir():
@@ -101,13 +111,9 @@ def cleanup_hf_model_cache(
     models_cache_dir: Path,
     logger: logging.Logger,
 ) -> bool:
-    repo_folder_name = f"models--{hf_id.replace('/', '--')}"
+    repo_folder_name = _hf_repo_folder(hf_id)
     home_hf_dir = Path.home() / ".cache" / "huggingface"
-    repo_candidates = [
-        models_cache_dir / repo_folder_name,
-        models_cache_dir / "hub" / repo_folder_name,
-        home_hf_dir / "hub" / repo_folder_name,
-    ]
+    repo_candidates = [root / repo_folder_name for root in _hf_model_roots(models_cache_dir)]
     xet_candidates = [
         models_cache_dir / "xet",
         home_hf_dir / "xet",

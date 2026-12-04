@@ -75,7 +75,7 @@ def project_dir() -> Path:
 @pytest.fixture
 def qwen3_config(tmp_path: Path) -> ExperimentConfig:
     return load_experiment_config(
-        project_root=tmp_path / "LLMReliabilityQwen3",
+        project_root=tmp_path / "LLMReliability",
         models_cache_dir=tmp_path / "models",
     )
 
@@ -137,7 +137,13 @@ def fake_model_factory() -> Callable[..., FakeCausalModel]:
 
 @pytest.fixture
 def write_synthetic_jsonl() -> Callable[..., None]:
-    def _writer(out_file: Path, df_eval: pd.DataFrame, seed: int, invalid_every: int = 0, perfect: bool = False) -> None:
+    def _writer(
+        out_file: Path,
+        df_eval: pd.DataFrame,
+        seed: int,
+        invalid_every: int = 0,
+        perfect: bool = False,
+    ) -> None:
         rng = np.random.default_rng(seed)
         out_file.parent.mkdir(parents=True, exist_ok=True)
         with open(out_file, "w", encoding="utf-8") as handle:

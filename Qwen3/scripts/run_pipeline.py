@@ -1,4 +1,5 @@
 import argparse
+import logging
 from pathlib import Path
 import sys
 from typing import Optional
@@ -9,10 +10,52 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from qwen3_eval.config import bootstrap_environment, load_model_spec
+from qwen3_eval.config import (
+    ExperimentConfig,
+    ExperimentPaths,
+    ModelSpec,
+    bootstrap_environment,
+    load_model_spec,
+)
 from qwen3_eval.utils.logger import close_logger_handlers, setup_logger
 
 VALID_STAGES = frozenset({"all", "infer", "eval", "plot"})
+
+
+def _load_eval_dataset(
+    stage: str,
+    paths: ExperimentPaths,
+    cfg: ExperimentConfig,
+    logger: logging.Logger,
+) -> pd.DataFrame:
+    if stage in {"all", "infer"} or not paths.eval_parquet_path.exists():
+        from qwen3_eval.data.indopref_loader import prepare_evaluation_dataset
+
+        return prepare_evaluation_dataset(paths=paths, logger=logger, config=cfg)
+    return pd.read_parquet(paths.eval_parquet_path)
+
+
+def _run_eval_and_plot(
+    stage: str,
+    spec: ModelSpec,
+    paths: ExperimentPaths,
+    df_eval: pd.DataFrame,
+    cfg: ExperimentConfig,
+    logger: logging.Logger,
+    show_inline: bool,
+) -> None:
+    from qwen3_eval.metrics.reliability import evaluate_model
+
+    artifacts = evaluate_model(spec=spec, paths=paths, logger=logger, df_eval=df_eval, config=cfg)
+    if stage in {"all", "plot"}:
+        from qwen3_eval.visualization.plotter import generate_evaluation_plots
+
+        generate_evaluation_plots(
+            artifacts=artifacts,
+            logger=logger,
+            config=cfg,
+            show_inline=show_inline,
+        )
 
 
 def execute_pipeline(
@@ -52,13 +95,7 @@ def execute_pipeline(
     )
 
     try:
-        if stage in {"all", "infer"} or not paths.eval_parquet_path.exists():
-            from qwen3_eval.data.indopref_loader import prepare_evaluation_dataset
-
-            df_eval = prepare_evaluation_dataset(paths=paths, logger=logger, config=cfg)
-        else:
-            df_eval = pd.read_parquet(paths.eval_parquet_path)
-
+        df_eval = _load_eval_dataset(stage, paths, cfg, logger)
         if stage in {"all", "infer"}:
             from qwen3_eval.inference.runner import run_inference
 
@@ -71,21 +108,8 @@ def execute_pipeline(
                 cleanup_cache_after=cleanup_cache_after,
                 max_tasks=max_tasks,
             )
-
         if stage in {"all", "eval", "plot"}:
-            from qwen3_eval.metrics.reliability import evaluate_model
-
-            artifacts = evaluate_model(spec=spec, paths=paths, logger=logger, df_eval=df_eval, config=cfg)
-            if stage in {"all", "plot"}:
-                from qwen3_eval.visualization.plotter import generate_evaluation_plots
-
-                generate_evaluation_plots(
-                    artifacts=artifacts,
-                    logger=logger,
-                    config=cfg,
-                    show_inline=show_inline,
-                )
-
+            _run_eval_and_plot(stage, spec, paths, df_eval, cfg, logger, show_inline)
         logger.info("stage_done | model=%s | stage=%s", spec.key, stage)
         return 0
     except Exception:

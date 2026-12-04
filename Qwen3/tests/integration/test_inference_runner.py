@@ -31,14 +31,28 @@ def test_runner_preserves_cache_on_partial_or_crash_and_cleans_on_completion(
     out_file.write_text("".join(json.dumps(r) + "\n" for r in stale_records), encoding="utf-8")
 
     with (
-        patch("qwen3_eval.inference.runner.load_model_and_tokenizer", return_value=(fake_model_factory(), fake_tokenizer)),
+        patch(
+            "qwen3_eval.inference.runner.load_model_and_tokenizer",
+            return_value=(fake_model_factory(), fake_tokenizer),
+        ),
         patch("qwen3_eval.inference.runner.cleanup_hf_model_cache") as mock_cleanup,
     ):
-        run_inference(spec, df_eval, qwen3_paths, test_logger, config=qwen3_config, cleanup_cache_after=True, max_tasks=2)
+        run_inference(
+            spec,
+            df_eval,
+            qwen3_paths,
+            test_logger,
+            config=qwen3_config,
+            cleanup_cache_after=True,
+            max_tasks=2,
+        )
         assert mock_cleanup.call_count == 0
 
     with (
-        patch("qwen3_eval.inference.runner.load_model_and_tokenizer", return_value=(fake_model_factory(fail_on_call=2), fake_tokenizer)),
+        patch(
+            "qwen3_eval.inference.runner.load_model_and_tokenizer",
+            return_value=(fake_model_factory(fail_on_call=2), fake_tokenizer),
+        ),
         patch("qwen3_eval.inference.runner.cleanup_hf_model_cache") as mock_cleanup,
     ):
         with pytest.raises(RuntimeError, match="Simulated mid-run crash"):
@@ -46,10 +60,20 @@ def test_runner_preserves_cache_on_partial_or_crash_and_cleans_on_completion(
         assert mock_cleanup.call_count == 0
 
     with (
-        patch("qwen3_eval.inference.runner.load_model_and_tokenizer", return_value=(fake_model_factory(), fake_tokenizer)),
+        patch(
+            "qwen3_eval.inference.runner.load_model_and_tokenizer",
+            return_value=(fake_model_factory(), fake_tokenizer),
+        ),
         patch("qwen3_eval.inference.runner.cleanup_hf_model_cache") as mock_cleanup,
     ):
-        returned_path = run_inference(spec, df_eval, qwen3_paths, test_logger, config=qwen3_config, cleanup_cache_after=True)
+        returned_path = run_inference(
+            spec,
+            df_eval,
+            qwen3_paths,
+            test_logger,
+            config=qwen3_config,
+            cleanup_cache_after=True,
+        )
         assert mock_cleanup.call_count == 1
         assert returned_path == out_file
         processed = load_processed_combinations(returned_path)
