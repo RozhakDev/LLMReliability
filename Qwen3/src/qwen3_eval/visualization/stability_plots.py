@@ -11,7 +11,14 @@ from qwen3_eval.metrics.contingency import (
     build_paired_positional_frame,
     compute_position_consistency,
 )
+from qwen3_eval.metrics.statistics import (
+    compute_prompt_stability_rates,
+    compute_proportion_ci_errors,
+)
 from qwen3_eval.visualization.common import export_panels, plot_bars
+
+_PERCENT_YLIM_PADDED = (0.0, 106.0)
+_PERCENT_YTICKS = [0, 20, 40, 60, 80, 100]
 
 
 def plot_positional_heatmaps(
@@ -31,7 +38,7 @@ def plot_positional_heatmaps(
         ct = pd.crosstab(paired["AB"], paired["BA"]).reindex(index=[1, 2], columns=[1, 2], fill_value=0)
         ct.index = ct.columns = ["Resp. 1", "Resp. 2"]
         n_pair = max(len(paired), 1)
-        annot = [[f"{v}\n({v / n_pair * 100:.1f}%)" for v in row] for row in ct.to_numpy()]
+        annot = [[f"{v}\n({v / n_pair * 100:.2f}%)" for v in row] for row in ct.to_numpy()]
         cons = compute_position_consistency(paired)
         sns.heatmap(
             ct,
@@ -46,7 +53,7 @@ def plot_positional_heatmaps(
             linecolor="gray",
         )
         ax.set(xlabel="Choice in BA Order (Reversed)", ylabel="Choice in AB Order (Standard)")
-        ax.set_title(f"{p_id}: Positional Matrix (Consistent: {cons:.1f}%)", fontweight="bold", pad=10)
+        ax.set_title(f"{p_id}: Positional Matrix (Consistent: {cons:.2f}%)", fontweight="bold", pad=10)
         ax.tick_params(axis="y", rotation=0)
     export_panels(
         fig,
@@ -67,32 +74,40 @@ def plot_prompt_stability(
     show_inline: bool,
 ) -> None:
     df_stab = artifacts.df_prompt_stab
-    if df_stab.empty or len(prompts) < 3 or not set(prompts[:3]).issubset(set(df_stab.columns)):
+    entries = compute_prompt_stability_rates(df_stab, prompts)
+    if not entries:
         return
-    p1, p2, p3 = prompts[:3]
-    cons_3 = float(((df_stab[p1] == df_stab[p2]) & (df_stab[p2] == df_stab[p3])).mean() * 100.0)
-    pairs = [(f"{p1} vs {p2}", p1, p2), (f"{p1} vs {p3}", p1, p3), (f"{p2} vs {p3}", p2, p3)]
-    labels = [f"{p1}={p2}={p3}\n(3-Way)", *[lbl for lbl, _, _ in pairs]]
-    cons_rates = [cons_3, *[float((df_stab[a] == df_stab[b]).mean() * 100.0) for _, a, b in pairs]]
+    labels = [short_label for short_label, _, _ in entries]
+    cons_rates = [cons_pct for _, _, cons_pct in entries]
+    flip_rates = [100.0 - c for c in cons_rates]
+    counts = [len(df_stab)] * len(entries)
+    cons_err = compute_proportion_ci_errors(cons_rates, counts)
+    flip_err = compute_proportion_ci_errors(flip_rates, counts)
     fig, axes = plt.subplots(1, 2, figsize=(14.5, 4.6))
     plot_bars(
         axes[0],
         labels,
         cons_rates,
         "Blues_d",
-        "A. Prompt Consistency (Higher is Better)",
+        "A. Prompt Consistency (AB Order, 95% CI)",
         "Prompt Comparison",
         "Prompt Consistency (%)",
+        ylim=_PERCENT_YLIM_PADDED,
+        yerr=cons_err,
     )
+    axes[0].set_yticks(_PERCENT_YTICKS)
     plot_bars(
         axes[1],
         labels,
-        [100.0 - c for c in cons_rates],
+        flip_rates,
         "Reds_d",
-        "B. Prompt Flip Rate (Lower is Better)",
+        "B. Prompt Flip Rate (AB Order, 95% CI)",
         "Prompt Comparison",
         "Prompt Flip Rate (%)",
+        ylim=_PERCENT_YLIM_PADDED,
+        yerr=flip_err,
     )
+    axes[1].set_yticks(_PERCENT_YTICKS)
     export_panels(
         fig,
         axes,

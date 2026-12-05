@@ -70,6 +70,25 @@ def compute_proportion_ci(rate_pct: float, n: int, z_score: float = 1.96) -> Tup
     return max(0.0, rate_pct - margin), min(100.0, rate_pct + margin), margin
 
 
+def compute_proportion_ci_errors(
+    rates: Sequence[float],
+    sample_sizes: Sequence[int],
+) -> List[List[float]]:
+    lo_err: List[float] = []
+    hi_err: List[float] = []
+    for rate, n_val in zip(rates, sample_sizes):
+        val = float(rate)
+        n_int = int(n_val)
+        if n_int <= 0:
+            lo_err.append(0.0)
+            hi_err.append(0.0)
+            continue
+        lo, hi, _ = compute_proportion_ci(val, n_int)
+        lo_err.append(max(0.0, val - lo))
+        hi_err.append(max(0.0, hi - val))
+    return [lo_err, hi_err]
+
+
 def format_ci_interval(low: float, high: float, decimals: int = 2) -> str:
     return f"[{low:.{decimals}f}, {high:.{decimals}f}]"
 
@@ -225,6 +244,43 @@ def compute_prompt_metrics_table(
     return pd.DataFrame(rows), base_summary
 
 
+def compute_prompt_stability_rates(
+    df_stab: pd.DataFrame,
+    prompts: Sequence[str],
+) -> List[Tuple[str, str, float]]:
+    if df_stab.empty or len(prompts) < 3 or not set(prompts[:3]).issubset(set(df_stab.columns)):
+        return []
+    p1, p2, p3 = prompts[:3]
+    cons_3 = float(((df_stab[p1] == df_stab[p2]) & (df_stab[p2] == df_stab[p3])).mean() * 100.0)
+    entries: List[Tuple[str, str, float]] = [
+        (f"{p1}={p2}={p3}\n(3-Way)", f"{p1}={p2}={p3} (Simultaneous 3-Way)", cons_3)
+    ]
+    for a, b in ((p1, p2), (p1, p3), (p2, p3)):
+        cons_pair = float((df_stab[a] == df_stab[b]).mean() * 100.0)
+        entries.append((f"{a} vs {b}", f"{a} vs {b} (Pairwise)", cons_pair))
+    return entries
+
+
+def _build_prompt_stability_record(
+    position: str,
+    comparison: str,
+    n_samples: int,
+    cons_pct: float,
+) -> Dict[str, object]:
+    flip_pct = 100.0 - cons_pct
+    c_lo, c_hi, _ = compute_proportion_ci(cons_pct, n_samples)
+    f_lo, f_hi, _ = compute_proportion_ci(flip_pct, n_samples)
+    return {
+        "Position": position,
+        "Comparison": comparison,
+        "N": n_samples,
+        "Consistency (%)": round(cons_pct, 2),
+        "Consistency 95% CI": format_ci_interval(c_lo, c_hi, decimals=2),
+        "Flip Rate (%)": round(flip_pct, 2),
+        "Flip Rate 95% CI": format_ci_interval(f_lo, f_hi, decimals=2),
+    }
+
+
 def _compute_position_prompt_stability_rows(
     df_valid: pd.DataFrame,
     position: str,
@@ -235,34 +291,17 @@ def _compute_position_prompt_stability_rows(
         .pivot_table(index="sample_id", columns="prompt_id", values="logical_decision", aggfunc="first")
         .dropna()
     )
-    if df_stab.empty or len(p_list) < 3 or not set(p_list[:3]).issubset(set(df_stab.columns)):
+    entries = compute_prompt_stability_rates(df_stab, p_list)
+    if not entries:
         return df_stab, [], 0.0, 0.0
 
-    p1, p2, p3 = p_list[:3]
     n_samples = len(df_stab)
-    cons_3 = float(((df_stab[p1] == df_stab[p2]) & (df_stab[p2] == df_stab[p3])).mean() * 100.0)
-    flip_3 = 100.0 - cons_3
-    records: List[Dict[str, object]] = [
-        {
-            "Position": position,
-            "Comparison": f"{p1}={p2}={p3} (Simultaneous 3-Way)",
-            "N": n_samples,
-            "Consistency (%)": round(cons_3, 2),
-            "Flip Rate (%)": round(flip_3, 2),
-        }
+    cons_3 = entries[0][2]
+    records = [
+        _build_prompt_stability_record(position, table_label, n_samples, cons_pct)
+        for _, table_label, cons_pct in entries
     ]
-    for a, b in ((p1, p2), (p1, p3), (p2, p3)):
-        flp = float((df_stab[a] != df_stab[b]).mean() * 100.0)
-        records.append(
-            {
-                "Position": position,
-                "Comparison": f"{a} vs {b} (Pairwise)",
-                "N": n_samples,
-                "Consistency (%)": round(100.0 - flp, 2),
-                "Flip Rate (%)": round(flp, 2),
-            }
-        )
-    return df_stab, records, cons_3, flip_3
+    return df_stab, records, cons_3, 100.0 - cons_3
 
 
 def compute_prompt_stability(

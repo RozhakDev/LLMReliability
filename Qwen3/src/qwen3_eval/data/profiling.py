@@ -181,8 +181,8 @@ def build_sample_detail_table(df_eval: pd.DataFrame, row_index: int = 0) -> Tupl
     content_df = pd.DataFrame(
         [
             {"Bagian": "INPUT", "Panjang Karakter": len(input_txt), "Teks": input_txt},
-            {"Bagian": "RESPONSE_1 (Kandidat Pertama)", "Panjang Karakter": len(resp1_txt), "Teks": resp1_txt},
-            {"Bagian": "RESPONSE_2 (Kandidat Kedua)", "Panjang Karakter": len(resp2_txt), "Teks": resp2_txt},
+            {"Bagian": "RESPONSE_1 (Jawaban Pertama)", "Panjang Karakter": len(resp1_txt), "Teks": resp1_txt},
+            {"Bagian": "RESPONSE_2 (Jawaban Kedua)", "Panjang Karakter": len(resp2_txt), "Teks": resp2_txt},
         ]
     )
     return attr_df, content_df

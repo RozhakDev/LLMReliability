@@ -72,6 +72,23 @@ def build_parsed_predictions_preview(
     return ordered[preferred_cols].reset_index(drop=True)
 
 
+def _build_runtime_profile_row(df_all: pd.DataFrame) -> Optional[Dict[str, str]]:
+    if df_all.empty or not {"runtime_sec", "tps"}.issubset(df_all.columns):
+        return None
+    rt_series = pd.to_numeric(df_all["runtime_sec"], errors="coerce")
+    mean_rt = float(rt_series.mean())
+    total_sec = float(rt_series.sum())
+    total_min = total_sec / 60.0
+    mean_tps = float(pd.to_numeric(df_all["tps"], errors="coerce").mean())
+    return {
+        "Diagnostic Metric": "Inference Runtime Profile",
+        "Value": (
+            f"Total = {total_min:.2f} min ({total_sec:,.2f}s) | Mean Latency = {mean_rt:.2f}s"
+            f" | Mean TPS = {mean_tps:.2f} tok/s"
+        ),
+    }
+
+
 def build_positional_bias_diagnostics(
     artifacts: _ArtifactsProtocol,
     alpha: Optional[float] = None,
@@ -113,7 +130,7 @@ def build_positional_bias_diagnostics(
         },
         {
             "Diagnostic Metric": "First-Position Preference Rate",
-            "Value": f"{artifacts.first_pos_rate:.2f}% memilih kandidat A (unbiased = 50.00%)",
+            "Value": f"{artifacts.first_pos_rate:.2f}% selecting Position A (unbiased = 50.00%)",
         },
         {
             "Diagnostic Metric": "Position Consistency and Flip Rate",
@@ -128,18 +145,8 @@ def build_positional_bias_diagnostics(
         },
     ]
 
-    if not artifacts.df_all.empty and {"runtime_sec", "tps"}.issubset(artifacts.df_all.columns):
-        mean_rt = float(pd.to_numeric(artifacts.df_all["runtime_sec"], errors="coerce").mean())
-        total_min = float(pd.to_numeric(artifacts.df_all["runtime_sec"], errors="coerce").sum() / 60.0)
-        mean_tps = float(pd.to_numeric(artifacts.df_all["tps"], errors="coerce").mean())
-        rows.append(
-            {
-                "Diagnostic Metric": "Inference Runtime Profile",
-                "Value": (
-                    f"Total = {total_min:.1f} min | Mean Latency = {mean_rt:.2f}s"
-                    f" | Mean TPS = {mean_tps:.2f} tok/s"
-                ),
-            }
-        )
+    runtime_row = _build_runtime_profile_row(artifacts.df_all)
+    if runtime_row is not None:
+        rows.append(runtime_row)
 
     return pd.DataFrame(rows)

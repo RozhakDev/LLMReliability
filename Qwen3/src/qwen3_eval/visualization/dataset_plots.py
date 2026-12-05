@@ -49,7 +49,7 @@ def _draw_domain_lollipop_panel(
         ax.text(
             cnt + x_pad,
             y_idx,
-            f"{cnt} ({pct:.1f}%)",
+            f"{cnt} ({pct:.2f}%)",
             va="center",
             ha="left",
             fontsize=9.2,
@@ -61,7 +61,7 @@ def _draw_domain_lollipop_panel(
     ax.set(
         xlabel="Unique Prompt Samples (Count and Share)",
         ylabel="Topical Domain",
-        xlim=(0.0, max(max_dom * 1.34, 10.0)),
+        xlim=(0.0, max(max_dom * 1.38, 10.0)),
     )
     ax.legend(loc="lower right", fontsize=9)
     ax.set_title(f"A. {dataset_name} Sample Count per Domain (N={total:,})", fontweight="bold", pad=10)
@@ -99,7 +99,7 @@ def _draw_preference_balance_panel(ax: plt.Axes, balance_df: pd.DataFrame, n_dom
             ax.text(
                 a_val / 2.0,
                 y_idx,
-                f"{a_val:.1f}%",
+                f"{a_val:.2f}%",
                 va="center",
                 ha="center",
                 color="white",
@@ -110,7 +110,7 @@ def _draw_preference_balance_panel(ax: plt.Axes, balance_df: pd.DataFrame, n_dom
             ax.text(
                 a_val + b_val / 2.0,
                 y_idx,
-                f"{b_val:.1f}%",
+                f"{b_val:.2f}%",
                 va="center",
                 ha="center",
                 color="white",

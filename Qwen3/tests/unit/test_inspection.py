@@ -83,6 +83,8 @@ def test_sample_overview_and_detail_tables(
     assert len(meta_df) == 6
     assert list(content_df.columns) == ["Bagian", "Panjang Karakter", "Teks"]
     assert len(content_df) == 3
+    assert content_df.loc[1, "Bagian"] == "RESPONSE_1 (Jawaban Pertama)"
+    assert content_df.loc[2, "Bagian"] == "RESPONSE_2 (Jawaban Kedua)"
     assert content_df.loc[0, "Teks"] == "Kata " * 40
 
     with pytest.raises(ValueError, match="must not be empty"):
@@ -237,7 +239,9 @@ def test_metrics_preview_and_positional_diagnostics() -> None:
     diag = build_positional_bias_diagnostics(fake_artifacts, alpha=0.05)
     metrics_map = dict(zip(diag["Diagnostic Metric"], diag["Value"]))
     assert "Slot-A Bias b (AB=1, BA=2): 1" in metrics_map["Discordant Pairs (Position Flip)"]
+    assert "selecting Position A" in metrics_map["First-Position Preference Rate"]
     assert "Significant Position Bias" in metrics_map["McNemar Continuity-Corrected (alpha=0.05)"]
+    assert "Total = 0.01 min (0.82s)" in metrics_map["Inference Runtime Profile"]
     assert "Mean Latency" in metrics_map["Inference Runtime Profile"]
 
 

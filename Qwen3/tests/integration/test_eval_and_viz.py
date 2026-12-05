@@ -11,7 +11,9 @@ from qwen3_eval.metrics import (
     compute_domain_reliability_table,
     compute_order_comparison_table,
     compute_positional_bias_by_prompt,
+    compute_prompt_stability_rates,
     compute_proportion_ci,
+    compute_proportion_ci_errors,
     compute_verbosity_analysis_table,
     extract_flip_case_examples,
 )
@@ -55,6 +57,21 @@ def test_proportion_ci_and_paired_first_position_rate() -> None:
     df_pos = build_paired_positional_frame(df_valid)
     assert len(df_pos) == 2
     assert compute_first_position_rate(df_pos) == pytest.approx(50.0)
+
+    ci_errs = compute_proportion_ci_errors([73.99, 84.20, 99.5, 50.0], [519, 519, 10, 0])
+    assert pytest.approx(ci_errs[0][0], abs=0.02) == 3.77
+    assert pytest.approx(ci_errs[1][0], abs=0.02) == 3.77
+    assert pytest.approx(ci_errs[0][1], abs=0.02) == 3.14
+    assert pytest.approx(ci_errs[1][1], abs=0.02) == 3.14
+    assert pytest.approx(ci_errs[1][2], abs=1e-6) == 0.5
+    assert ci_errs[0][3] == 0.0 and ci_errs[1][3] == 0.0
+
+    df_stab = pd.DataFrame({"P1": [1, 1, 2, 2], "P2": [1, 2, 2, 2], "P3": [1, 2, 2, 1]})
+    rates = compute_prompt_stability_rates(df_stab, ["P1", "P2", "P3"])
+    assert len(rates) == 4
+    assert rates[0][0] == "P1=P2=P3\n(3-Way)"
+    assert pytest.approx(rates[0][2], abs=1e-6) == 50.0
+    assert compute_prompt_stability_rates(pd.DataFrame(), ["P1", "P2", "P3"]) == []
 
 
 def test_positional_metrics_handles_missing_ba_column() -> None:
@@ -234,6 +251,15 @@ def test_single_model_evaluation_tables_and_all_12_plots(
     assert not artifacts.df_order_comparison.empty
     assert not artifacts.df_positional_bias.empty
     assert {"AB", "BA"}.issubset(set(artifacts.df_prompt_stability_summary["Position"]))
+    assert {
+        "Position",
+        "Comparison",
+        "N",
+        "Consistency (%)",
+        "Consistency 95% CI",
+        "Flip Rate (%)",
+        "Flip Rate 95% CI",
+    }.issubset(set(artifacts.df_prompt_stability_summary.columns))
     assert not artifacts.df_verbosity_analysis.empty
 
     preview_df = build_parsed_predictions_preview(artifacts, n_rows=6)

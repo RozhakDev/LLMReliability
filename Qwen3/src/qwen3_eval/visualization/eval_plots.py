@@ -1,14 +1,21 @@
 import logging
-from typing import List
+from typing import Dict, List
 
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
 import pandas as pd
 import seaborn as sns
+from matplotlib.patches import Patch
 
 from qwen3_eval.metrics.artifacts import EvaluationArtifacts
-from qwen3_eval.metrics.statistics import compute_proportion_ci
+from qwen3_eval.metrics.statistics import compute_proportion_ci_errors
 from qwen3_eval.visualization.common import annotate_bars, export_panels, plot_bars
+
+
+def _extract_prompt_pair_counts(df_metrics: pd.DataFrame, df_pos_bias: pd.DataFrame) -> List[int]:
+    pair_map: Dict[str, int] = {}
+    if not df_pos_bias.empty and {"Scope", "Pairs"}.issubset(set(df_pos_bias.columns)):
+        pair_map = {str(scope): int(pairs) for scope, pairs in zip(df_pos_bias["Scope"], df_pos_bias["Pairs"])}
+    return [pair_map.get(str(prompt), 0) for prompt in df_metrics["Prompt"]]
 
 
 def _draw_accuracy_panel(ax: plt.Axes, df_valid: pd.DataFrame, prompts: List[str]) -> None:
@@ -19,16 +26,13 @@ def _draw_accuracy_panel(ax: plt.Axes, df_valid: pd.DataFrame, prompts: List[str
         .reindex(prompts)
         .fillna(0)
     )
-    acc_err = [
-        compute_proportion_ci(float(mean_val), int(cnt_val))[2]
-        for mean_val, cnt_val in zip(acc_s["mean"], acc_s["count"])
-    ]
+    acc_err = compute_proportion_ci_errors(acc_s["mean"].tolist(), acc_s["count"].astype(int).tolist())
     plot_bars(
         ax,
         prompts,
         acc_s["mean"].tolist(),
         "Blues_d",
-        "A. Model Accuracy against Human Preference",
+        "A. Model Accuracy against Human Preference (Pooled AB & BA)",
         "Prompt Strategy",
         "Accuracy (%)",
         yerr=acc_err,
@@ -64,11 +68,11 @@ def _draw_slot_selection_panel(ax: plt.Axes, df_valid: pd.DataFrame) -> None:
         )
         ax.axhline(50.0, color="gray", ls="--", lw=1.5, zorder=1, label="Ideal Unbiased Split (50%)")
         ax.legend(title="Presentation Order", loc="upper right")
-        annotate_bars(ax, fmt="{:.1f}%")
+        annotate_bars(ax, fmt="{:.2f}%")
     else:
         ax.text(0.5, 0.5, "No valid predictions", ha="center", va="center", transform=ax.transAxes)
     ax.set(xlabel="Displayed Position Slot", ylabel="Selection Proportion (%)", ylim=(0, 100))
-    ax.set_title("B. Positional Slot Selection Distribution", fontweight="bold", pad=10)
+    ax.set_title("B. Positional Slot Selection Distribution (Pooled P1-P3)", fontweight="bold", pad=10)
 
 
 def _draw_parsing_donut_panel(ax: plt.Axes, valid_count: int, invalid_count: int) -> None:
@@ -82,12 +86,12 @@ def _draw_parsing_donut_panel(ax: plt.Axes, valid_count: int, invalid_count: int
             startangle=90,
             wedgeprops=dict(width=0.4, edgecolor="white", lw=2),
         )
-    ax.text(0, 0, f"{v_pct:.1f}%\nValid\n(N={total:,})", ha="center", va="center", fontweight="bold", fontsize=11.5)
+    ax.text(0, 0, f"{v_pct:.2f}%\nValid\n(N={total:,})", ha="center", va="center", fontweight="bold", fontsize=11.5)
     ax.set_title("A. Decision Format Parsing Success Ratio", fontweight="bold", pad=10)
     ax.legend(
         handles=[
-            Patch(facecolor="#27ae60", label=f"Valid (A/B): {valid_count:,} ({v_pct:.1f}%)"),
-            Patch(facecolor="#e74c3c", label=f"Invalid: {invalid_count:,} ({i_pct:.1f}%)"),
+            Patch(facecolor="#27ae60", label=f"Valid (A/B): {valid_count:,} ({v_pct:.2f}%)"),
+            Patch(facecolor="#e74c3c", label=f"Invalid: {invalid_count:,} ({i_pct:.2f}%)"),
         ],
         loc="lower center",
         bbox_to_anchor=(0.5, -0.1),
@@ -106,13 +110,13 @@ def _draw_domain_accuracy_panel(ax: plt.Axes, df_valid: pd.DataFrame, df_dom: pd
             edgecolor="black",
             alpha=0.85,
         )
-        ax.axvline(mean_acc, color="red", ls="--", lw=1.5, zorder=1, label=f"Overall Mean ({mean_acc:.1f}%)")
+        ax.axvline(mean_acc, color="red", ls="--", lw=1.5, zorder=1, label=f"Overall Mean ({mean_acc:.2f}%)")
         ax.legend(loc="lower right", fontsize=9)
-        annotate_bars(ax, bars=bars, fmt="{:.1f}%", horizontal=True)
+        annotate_bars(ax, bars=bars, fmt="{:.2f}%", horizontal=True)
     else:
         ax.text(0.5, 0.5, "No valid predictions", ha="center", va="center", transform=ax.transAxes)
-    ax.set(xlabel="Accuracy Rate (%)", ylabel="Topical Domain", xlim=(0, 105))
-    ax.set_title("B. Model Evaluator Accuracy across Topical Domains", fontweight="bold", pad=10)
+    ax.set(xlabel="Accuracy Rate (%)", ylabel="Topical Domain", xlim=(0, 108))
+    ax.set_title("B. Evaluator Accuracy across Domains (Pooled AB & BA)", fontweight="bold", pad=10)
 
 
 def plot_accuracy_and_slots(
@@ -150,31 +154,36 @@ def plot_positional_and_kappa(
     ci = df_m["Kappa 95% CI"].str.strip("[]").str.split(",", expand=True).astype(float)
     k_vals = df_m["Cohen Kappa"].astype(float)
     k_err = [(k_vals - ci[0]).clip(lower=0).tolist(), (ci[1] - k_vals).clip(lower=0).tolist()]
+    pair_counts = _extract_prompt_pair_counts(df_m, artifacts.df_positional_bias)
+    cons_err = compute_proportion_ci_errors(df_m["Position Consistency (%)"].tolist(), pair_counts)
+    flip_err = compute_proportion_ci_errors(df_m["Preference Flip Rate (%)"].tolist(), pair_counts)
 
     plot_bars(
         axes[0],
         df_m["Prompt"].tolist(),
         df_m["Position Consistency (%)"].tolist(),
         "Blues_d",
-        "A. Position Consistency (Higher is Better)",
+        "A. Position Consistency (Higher is Better, 95% CI)",
         "Prompt Strategy",
         "Position Consistency (%)",
+        yerr=cons_err,
     )
     plot_bars(
         axes[1],
         df_m["Prompt"].tolist(),
         df_m["Preference Flip Rate (%)"].tolist(),
         "Reds_d",
-        "B. Preference Flip Rate (Lower is Better)",
+        "B. Preference Flip Rate (Lower is Better, 95% CI)",
         "Prompt Strategy",
         "Preference Flip Rate (%)",
+        yerr=flip_err,
     )
     plot_bars(
         axes[2],
         df_m["Prompt"].tolist(),
         k_vals.tolist(),
         "Greens_d",
-        "C. Cohen's Kappa Agreement with Human Preference",
+        "C. Cohen's Kappa Agreement (Pooled AB & BA)",
         "Prompt Strategy",
         "Cohen's Kappa Coefficient",
         ylim=(0.0, 1.15),
