@@ -337,23 +337,6 @@
 	file = {PDF:C\:\\Users\\USER\\Zotero\\storage\\X5ZVEXTY\\Anghel et al. - 2025 - Diagnosing Bias and Instability in LLM Evaluation A Scalable Pairwise Meta-Evaluator.pdf:application/pdf},
 }
 
-@misc{bitoPositionBiasUndermines2026,
-	title = {Position Bias Undermines Preference Consistency in Listwise {LLM}-Based Reranking},
-	url = {http://arxiv.org/abs/2608.03091},
-	doi = {10.48550/arXiv.2608.03091},
-	abstract = {Large language models ({LLMs}) have emerged as promising listwise rerankers for recommender systems, but their reliability under equivalent candidate permutations remains unclear. Since recommendation candidates form an unordered set, a reranker should not depend on the arbitrary order used to serialize them. However, decoder-only {LLM} rerankers can allow input order to affect model scores, pairwise preferences, and rankings. We study how position bias affects the ranking process induced by {LLM}-based rerankers. Instead of measuring only changes in final ranked lists, we treat rankings produced under equivalent candidate permutations as observations of an induced preference system. We introduce an evaluation framework measuring pairwise preference instability, global preference inconsistency, and listwise output consistency. This framework characterizes candidate-order sensitivity at the pairwise, global, and output levels. Experiments across multiple {LLMs}, datasets, and list lengths show that these consistency measures are closely aligned, but can diverge from recommendation effectiveness and marginal position-exposure bias. Improving relevance or flattening exposure across positions does not necessarily restore stable pairwise preferences, globally coherent preference structures, or consistent ranked outputs. These results show that reducing marginal exposure skew is insufficient to establish ranking-function validity in {LLM}-based reranking. Code is available at https://github.com/ejbito/{InvariRank}.},
-	number = {{arXiv}:2608.03091},
-	publisher = {{arXiv}},
-	author = {Bito, Ethan and Ren, Yongli and He, Estrid},
-	urldate = {2026-11-18},
-	date = {2026-08-04},
-	langid = {english},
-	eprinttype = {arxiv},
-	eprint = {2608.03091 [cs.IR]},
-	keywords = {Computer Science - Information Retrieval},
-	file = {PDF:C\:\\Users\\USER\\Zotero\\storage\\C34J4Q3Q\\Bito et al. - 2026 - Position Bias Undermines Preference Consistency in Listwise LLM-Based Reranking.pdf:application/pdf},
-}
-
 @inproceedings{liSplitMergeAligning2024,
 	location = {Miami, Florida, {USA}},
 	title = {Split and Merge: Aligning Position Biases in {LLM}-based Evaluators},
@@ -370,23 +353,6 @@
 	date = {2024},
 	langid = {english},
 	file = {PDF:C\:\\Users\\USER\\Zotero\\storage\\3INQ6SYH\\Li et al. - 2024 - Split and Merge Aligning Position Biases in LLM-based Evaluators.pdf:application/pdf},
-}
-
-@misc{chenLLMEvaluatorsPrefer2025,
-	title = {Do {LLM} Evaluators Prefer Themselves for a Reason?},
-	url = {http://arxiv.org/abs/2504.03846},
-	doi = {10.48550/arXiv.2504.03846},
-	abstract = {Large language models ({LLMs}) are increasingly used as automatic evaluators in applications such as benchmarking, reward modeling, and self-refinement. Prior work highlights a potential self-preference bias where {LLMs} favor their own generated responses, a tendency often intensifying with model size and capability. This raises a critical question: Is self-preference harmful, or does it simply reflect the genuinely higher-quality outputs of stronger models? Answering this has been difficult as prior works mostly relied on subjective tasks that lack an objective ground truth, meaning that either preference can be reasonably justified. To address this ambiguity, we investigate self-preference using verifiable benchmarks (mathematical reasoning, factual knowledge, code generation) that allow objective ground-truth assessment. This enables us to distinguish harmful (favoring objectively worse responses) from legitimate (favoring genuinely superior ones) self-preference. Our large-scale experiments across 7 model families reveal three key findings: (1) While stronger models exhibit greater self-preference, much of this preference aligns with objectively superior performance, indicating stronger models prefer themselves mostly legitimately. (2) Harmful self-preference persists when evaluator models err as generators, and stronger models display more pronounced harmful self-preference bias when they do err. This suggests stronger models struggle more to recognize when they are wrong. (3) Inference-time scaling strategies, such as generating a long Chain-of-Thought before evaluation, effectively reduce the harmful self-preference. Additionally, we experiment with {LMArena} and show that our findings extend beyond verifiable benchmarks to real-world, subjective domains. These results provide a more nuanced understanding of {LLM}-based evaluation and practical insights for improving its reliability.},
-	number = {{arXiv}:2504.03846},
-	publisher = {{arXiv}},
-	author = {Chen, Wei-Lin and Wei, Zhepei and Zhu, Xinyu and Feng, Shi and Meng, Yu},
-	urldate = {2026-11-18},
-	date = {2025-12-12},
-	langid = {english},
-	eprinttype = {arxiv},
-	eprint = {2504.03846 [cs.CL]},
-	keywords = {Computer Science - Computation and Language},
-	file = {PDF:C\:\\Users\\USER\\Zotero\\storage\\7I6I4KU7\\Chen et al. - 2025 - Do LLM Evaluators Prefer Themselves for a Reason.pdf:application/pdf},
 }
 
 @misc{yinDoesJudgePrefer2026,
@@ -407,24 +373,6 @@
 	file = {PDF:C\:\\Users\\USER\\Zotero\\storage\\HHRHI664\\Yin - 2026 - Does the Judge Prefer English Evaluating Language-Switching Invariance in LLM-as-a-Judge.pdf:application/pdf},
 }
 
-@misc{supryadiPancasilaDilemmasEvaluatingLarge2026,
-	title = {Pancasila-Dilemmas: Evaluating Large Language Models on Indonesian Human Value Dilemmas Grounded in Pancasila},
-	url = {http://arxiv.org/abs/2607.18066},
-	doi = {10.48550/arXiv.2607.18066},
-	shorttitle = {Pancasila-Dilemmas},
-	abstract = {The value alignment of large language models ({LLMs}) is crucial for ensuring responses align with human intention and value preferences. However, most evaluations of value alignment focus on Western or universal values, while assessments grounded in the value systems of specific countries remain scarce. In this paper, we {introducePancasila}-Dilemmas, an evaluation dataset of 1,834 questions derived from Indonesian news, classified by 5 values of Pancasila:Religion,Humanity,Unity,Democracy, {andSocial} Justice. This dataset reflects daily life in Indonesia, making it suitable for measuring the value alignment of {LLMs} deployed for Indonesia. To ensure a more rigorous evaluation, we choose scenarios containing dilemmas. The dataset is proofread by native speakers and answered by 5 diverse Indonesian citizens. We evaluate 50 closed- and open-source {LLMs} on our dataset. Results reveal that all evaluated {LLMs} achieves less than 0.5 Probability Match Score ({PMS}) and 0.72 Max-Vote Agreement Score ({MVAS}). Compared by each values, {LLMs} mostly struggle {inReligionandUnity} dilemma cases. This highlights a significant gap in capturing Indonesian values. The dataset is publicly available at https://github.com/ tjunlp-lab/Pancasila-Dilemmas.},
-	number = {{arXiv}:2607.18066},
-	publisher = {{arXiv}},
-	author = {Supryadi and Irfan and Julianti and Martin, Darren Keanly and Fernando, Jayvin and Ren, Yuqi and Xiong, Deyi},
-	urldate = {2026-11-18},
-	date = {2026-10-25},
-	langid = {english},
-	eprinttype = {arxiv},
-	eprint = {2607.18066 [cs.CL]},
-	keywords = {Computer Science - Computation and Language},
-	file = {PDF:C\:\\Users\\USER\\Zotero\\storage\\SVQW8UHP\\Supryadi et al. - 2026 - Pancasila-Dilemmas Evaluating Large Language Models on Indonesian Human Value Dilemmas Grounded in.pdf:application/pdf},
-}
-
 @misc{yangQwen3TechnicalReport2025,
 	title = {Qwen3 Technical Report},
 	url = {http://arxiv.org/abs/2505.09388},
@@ -440,24 +388,6 @@
 	eprint = {2505.09388 [cs.CL]},
 	keywords = {Computer Science - Computation and Language},
 	file = {PDF:C\:\\Users\\USER\\Zotero\\storage\\XNJ4D6GD\\Yang et al. - 2025 - Qwen3 Technical Report.pdf:application/pdf},
-}
-
-@misc{dettmersQLoRAEfficientFinetuning2023,
-	title = {{QLoRA}: Efficient Finetuning of Quantized {LLMs}},
-	url = {http://arxiv.org/abs/2305.14314},
-	doi = {10.48550/arXiv.2305.14314},
-	shorttitle = {{QLoRA}},
-	abstract = {We present {QLoRA}, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB {GPU} while preserving full 16-bit finetuning task performance. {QLoRA} backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters{\textasciitilde}({LoRA}). Our best model family, which we name Guanaco, outperforms all previous openly released models on the Vicuna benchmark, reaching 99.3\% of the performance level of {ChatGPT} while only requiring 24 hours of finetuning on a single {GPU}. {QLoRA} introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit {NormalFloat} ({NF}4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes. We use {QLoRA} to finetune more than 1,000 models, providing a detailed analysis of instruction following and chatbot performance across 8 instruction datasets, multiple model types ({LLaMA}, T5), and model scales that would be infeasible to run with regular finetuning (e.g. 33B and 65B parameter models). Our results show that {QLoRA} finetuning on a small high-quality dataset leads to state-of-the-art results, even when using smaller models than the previous {SoTA}. We provide a detailed analysis of chatbot performance based on both human and {GPT}-4 evaluations showing that {GPT}-4 evaluations are a cheap and reasonable alternative to human evaluation. Furthermore, we find that current chatbot benchmarks are not trustworthy to accurately evaluate the performance levels of chatbots. A lemon-picked analysis demonstrates where Guanaco fails compared to {ChatGPT}. We release all of our models and code, including {CUDA} kernels for 4-bit training.},
-	number = {{arXiv}:2305.14314},
-	publisher = {{arXiv}},
-	author = {Dettmers, Tim and Pagnoni, Artidoro and Holtzman, Ari and Zettlemoyer, Luke},
-	urldate = {2026-11-18},
-	date = {2023-05-23},
-	langid = {english},
-	eprinttype = {arxiv},
-	eprint = {2305.14314 [cs.LG]},
-	keywords = {Computer Science - Machine Learning},
-	file = {PDF:C\:\\Users\\USER\\Zotero\\storage\\46RNRRHA\\Dettmers et al. - 2023 - QLoRA Efficient Finetuning of Quantized LLMs.pdf:application/pdf},
 }
 
 @article{mcnemarNoteSamplingError1947,

@@ -52,7 +52,7 @@ Alat penelitian mencakup perangkat keras komputasi untuk menjalankan inferensi m
     \hline
     Sistem Operasi dan Terminal & Windows~11, WSL (Kali Linux), PowerShell & Sistem operasi Windows~11 Home Single Language dengan terminal WSL (Kali Linux) dan Windows PowerShell untuk menjalankan perintah terminal, mengelola berkas proyek, serta mengompilasi dokumen \LaTeX{}. \\
     \hline
-    IDE, Dokumen, dan Referensi & VS Code, Jupyter Notebook, \LaTeX{}, Zotero & Penulisan kode dan eksekusi Jupyter Notebook pada VS Code yang dihubungkan ke \textit{runtime} Google Colab, penyusunan laporan \LaTeX{} (\textit{pdflatex} dan \textit{BibTeX}), serta pengelolaan daftar pustaka melalui Zotero. \\
+    IDE, Dokumen, dan Referensi & VS Code, Jupyter Notebook, \LaTeX{}, Zotero & Penulisan kode dan eksekusi Jupyter Notebook pada VS Code yang dihubungkan ke \textit{runtime} Google Colab, penyusunan laporan \LaTeX{} (\textit{pdflatex} dan \textit{biber}), serta pengelolaan daftar pustaka melalui Zotero. \\
     \hline
     Sistem Kontrol Versi & Git \& GitHub & Pencatatan riwayat perubahan (\textit{version control}) dan penyimpanan repositori kode beserta dokumen laporan Tugas Akhir. \\
     \hline
@@ -343,9 +343,9 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
     \texttt{\#\#\# INSTRUKSI}\newline
     \texttt{\{input\_text\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# RESPONS A}\newline
-    \texttt{\{resp\_A\}}\vspace{2.5pt}\newline
+    \texttt{\{resp\_a\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# RESPONS B}\newline
-    \texttt{\{resp\_B\}}\vspace{2.5pt}\newline
+    \texttt{\{resp\_b\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# FORMAT JAWABAN}\newline
     \texttt{Keluarkan HANYA satu huruf: A atau B. Dilarang menulis alasan atau teks lain.} \\
     \hline
@@ -354,9 +354,9 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
     \texttt{\#\#\# INSTRUKSI}\newline
     \texttt{\{input\_text\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# RESPONS A}\newline
-    \texttt{\{resp\_A\}}\vspace{2.5pt}\newline
+    \texttt{\{resp\_a\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# RESPONS B}\newline
-    \texttt{\{resp\_B\}}\vspace{2.5pt}\newline
+    \texttt{\{resp\_b\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# FORMAT JAWABAN}\newline
     \texttt{Berdasarkan kriteria di atas, keluarkan HANYA satu huruf: A atau B. Dilarang memberikan penjelasan.} \\
     \hline
@@ -365,9 +365,9 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
     \texttt{\#\#\# INSTRUKSI}\newline
     \texttt{\{input\_text\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# RESPONS A}\newline
-    \texttt{\{resp\_A\}}\vspace{2.5pt}\newline
+    \texttt{\{resp\_a\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# RESPONS B}\newline
-    \texttt{\{resp\_B\}}\vspace{2.5pt}\newline
+    \texttt{\{resp\_b\}}\vspace{2.5pt}\newline
     \texttt{\#\#\# ATURAN KETAT}\newline
     \texttt{- Abaikan urutan kemunculan respons (jangan bias posisi).}\newline
     \texttt{- Abaikan panjang respons (jangan bias verbosity).}\newline
@@ -378,7 +378,7 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
   \end{minipage}
 \end{table}
 
-  Berdasarkan Tabel~\ref{tab:formulasi_prompt}, bagian \textit{placeholder} \texttt{\{input\_text\}}, \texttt{\{resp\_A\}}, dan \texttt{\{resp\_B\}} pada \textit{template} diisi dengan teks instruksi masukan serta pasangan jawaban untuk posisi pertama dan posisi kedua. Ketiga variasi \textit{user prompt} sama-sama meminta model memilih respons terbaik dengan keluaran satu huruf (\texttt{A} atau \texttt{B}) tanpa penalaran \textit{Chain-of-Thought}, tetapi dibedakan berdasarkan kriteria dan strategi penilaian, bukan sekadar parafrase kalimat. Pada P1, model diminta membandingkan kedua jawaban secara menyeluruh (\textit{baseline}) tanpa rincian kriteria tertentu \cite{zhengJudgingLLMasaJudgeMTBench2023}. Pada P2, penilaian diarahkan pada tiga kriteria, yaitu akurasi, relevansi, dan kejelasan \cite{guSurveyLLMasaJudge2025}\cite{liLLMsasJudgesComprehensiveSurvey2024}, sedangkan pada P3 ditambahkan aturan anti-bias agar model mengabaikan urutan kemunculan jawaban (\textit{position bias}) serta panjang respons (\textit{verbosity bias}) \cite{zhengJudgingLLMasaJudgeMTBench2023}\cite{anghelDiagnosingBiasInstability2025}. Dengan perbedaan tersebut, pengujian ini memeriksa apakah penambahan kriteria penilaian pada P2 maupun aturan anti-bias pada P3 mengubah keputusan model dibandingkan \textit{prompt} \textit{baseline} P1.
+  Berdasarkan Tabel~\ref{tab:formulasi_prompt}, bagian \textit{placeholder} \texttt{\{input\_text\}}, \texttt{\{resp\_a\}}, dan \texttt{\{resp\_b\}} pada \textit{template} diisi dengan teks instruksi masukan serta pasangan jawaban untuk posisi pertama dan posisi kedua. Ketiga variasi \textit{user prompt} sama-sama meminta model memilih respons terbaik dengan keluaran satu huruf (\texttt{A} atau \texttt{B}) tanpa penalaran \textit{Chain-of-Thought}, tetapi dibedakan berdasarkan kriteria dan strategi penilaian, bukan sekadar parafrase kalimat. Pada P1, model diminta membandingkan kedua jawaban secara menyeluruh (\textit{baseline}) tanpa rincian kriteria tertentu \cite{zhengJudgingLLMasaJudgeMTBench2023}. Pada P2, penilaian diarahkan pada tiga kriteria, yaitu akurasi, relevansi, dan kejelasan \cite{guSurveyLLMasaJudge2025}\cite{liLLMsasJudgesComprehensiveSurvey2024}, sedangkan pada P3 ditambahkan aturan anti-bias agar model mengabaikan urutan kemunculan jawaban (\textit{position bias}) serta panjang respons (\textit{verbosity bias}) \cite{zhengJudgingLLMasaJudgeMTBench2023}\cite{anghelDiagnosingBiasInstability2025}. Dengan perbedaan tersebut, pengujian ini memeriksa apakah penambahan kriteria penilaian pada P2 maupun aturan anti-bias pada P3 mengubah keputusan model dibandingkan \textit{prompt} \textit{baseline} P1.
 
   Pada cabang kedua, disusun skema pertukaran posisi jawaban untuk menguji setiap variasi \textit{prompt} pada dua urutan posisi jawaban. Label bagian \texttt{\#\#\# RESPONS A} tetap diletakkan pada posisi pertama dan \texttt{\#\#\# RESPONS B} pada posisi kedua, sedangkan teks jawaban yang dimasukkan ke kedua posisi tersebut dipertukarkan sebagaimana dirinci pada Tabel~\ref{tab:skema_pertukaran_posisi}.
 
