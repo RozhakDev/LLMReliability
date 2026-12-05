@@ -3,14 +3,610 @@
 % ------------------------------------------------------------------------------
 \chapter{HASIL DAN PEMBAHASAN}
 
-% ------------------------------------------------------------------------------
-% Hasil
-% ------------------------------------------------------------------------------
-\section{Hasil}
-Uraikan secara sistematis hasil penelitian atau pengujian yang telah dilakukan. 
+Bab ini menyajikan hasil pengujian reliabilitas \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} sebagai \textit{pairwise LLM-as-a-Judge} pada pasangan respons Bahasa Indonesia dari dataset IndoPref beserta pembahasannya. Subbab~4.1 menguraikan hasil setiap tahapan penelitian sesuai Gambar~\ref{fig:diagram_alir_penelitian} di Subbab~3.3, sedangkan Subbab~4.2 menganalisis temuan tersebut untuk menjawab ketiga rumusan masalah, mengevaluasi kedua hipotesis, membandingkannya dengan literatur pada Bab~II, dan memaparkan keterbatasan penelitian.
 
 % ------------------------------------------------------------------------------
-% Pembahasan
+% 4.1 Hasil
+% ------------------------------------------------------------------------------
+\section{Hasil}
+
+Tahap pertama pada Gambar~\ref{fig:diagram_alir_penelitian} telah menghasilkan rumusan masalah, hipotesis, dan metrik evaluasi pada Bab~I serta Bab~II. Bagian ini memaparkan hasil tahap kedua hingga kelima, mulai dari penyiapan data IndoPref, verifikasi \textit{prompt} dan pertukaran posisi, hingga hasil inferensi dan ekstraksi keputusan. Selanjutnya disajikan hasil kesepakatan terhadap \textit{reference human preference}, pengujian bias posisi dan variasi \textit{prompt}, serta analisis diagnostik pendukung.
+
+\subsection{Penyiapan Data, Skenario Uji, dan Eksekusi Inferensi}
+
+Pada tahap kedua, pengunduhan dataset \texttt{davidanugraha/IndoPref} menghasilkan 4.099 baris data mentah berpasangan dari sepuluh domain topik. Penyaringan baris berulang berdasarkan \texttt{original\_id} menghapus 3.580 baris duplikat dan menyisakan 519 sampel unik dengan sebaran domain sesuai Tabel~\ref{tab:distribusi_domain_indopref}. Pemeriksaan skema memastikan keenam atribut wajib (\texttt{original\_id}, \texttt{domain}, \texttt{input}, \texttt{response\_1}, \texttt{response\_2}, dan \texttt{actual\_score}) terisi penuh tanpa nilai kosong (\textit{null}) maupun teks kosong. Pada ke-519 sampel tersebut, proporsi label preferensi manusia hampir seimbang, yakni 258 sampel memilih \texttt{Assistant A} atau \texttt{response\_1} (49,71\%) dan 261 sampel memilih \texttt{Assistant B} atau \texttt{response\_2} (50,29\%). Sebaran label manusia pada tingkat keseluruhan dan per domain ditampilkan pada Gambar~\ref{fig:keseimbangan_label_indopref}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{Aset/Bab4/plot_dataset_preference_balance.png}
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{6pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \caption[Proporsi label preferensi manusia pada 519 sampel IndoPref]{Proporsi label \textit{reference human preference} (\texttt{Assistant A} dan \texttt{Assistant B}) secara keseluruhan dan per domain pada 519 sampel IndoPref}
+  \label{fig:keseimbangan_label_indopref}
+  }
+\end{figure}
+
+Meskipun distribusi label manusia pada seluruh 519 sampel mendekati 50\% (49,71\% berbanding 50,29\%), Gambar~\ref{fig:keseimbangan_label_indopref} menunjukkan komposisi tiap domain tetap berbeda. Domain \textit{Summarization} tepat seimbang (50,00\% berbanding 50,00\%), sedangkan \textit{Math} (61,22\% berbanding 38,78\%), \textit{Coding} (58,00\% berbanding 42,00\%), dan \textit{Analysis} (56,00\% berbanding 44,00\%) lebih condong ke \texttt{Assistant A}. Di sisi lain, \textit{Creative Writing} (40,00\% berbanding 60,00\%), \textit{Translation} (41,07\% berbanding 58,93\%), dan \textit{Brainstorming} (42,86\% berbanding 57,14\%) lebih banyak memilih \texttt{Assistant B}. Perbedaan komposisi awal ini perlu diperhatikan saat membaca perbedaan akurasi antarurutan dan antardomain pada bagian berikutnya.
+
+Pada tahap ketiga, verifikasi \textit{prompt} dan \textit{chat template} Qwen3 mode \textit{non-thinking} (\texttt{enable\_thinking=False} dengan tag kosong \texttt{<think></think>}) dilakukan pada sampel pertama (\texttt{original\_id = 175}, domain \textit{Logic}). Pertukaran isi \texttt{\#\#\# RESPONS A} dan \texttt{\#\#\# RESPONS B} antara urutan A--B dan B--A menghasilkan panjang \textit{user prompt} dan jumlah token \textit{chat template} yang sama untuk tiap variasi \textit{prompt}. Rinciannya adalah 2.573 karakter \textit{user prompt} dengan 798 token \textit{chat template} (2.792 karakter penuh termasuk \textit{system prompt} dan penanda peran) pada P1, 2.613 karakter dengan 819 token pada P2, serta 2.603 karakter dengan 809 token pada P3. Pada tahap keempat dan awal tahap kelima, seluruh $519 \times 3 \times 2 = 3.114$ skenario inferensi dijalankan pada \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} menggunakan GPU NVIDIA~A100-SXM4-80GB (Tabel~\ref{tab:alat_penelitian}) dengan presisi 16-bit (\texttt{bfloat16}), dekoding \textit{greedy} (\texttt{do\_sample=False}), dan batas maksimum 10 token keluaran baru. Ringkasan hasil tahap penyiapan data, inferensi, dan ekstraksi keputusan tercantum pada Tabel~\ref{tab:ringkasan_eksekusi}.
+
+\begin{table}[H]
+  \centering
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{0pt}
+  \setlength{\belowcaptionskip}{\baselineskip}
+  \caption[Ringkasan hasil penyiapan data, inferensi, dan ekstraksi keputusan]{Ringkasan hasil penyiapan data, eksekusi inferensi, dan validitas ekstraksi keputusan}
+  \label{tab:ringkasan_eksekusi}
+  }
+  {\footnotesize
+  \linespread{1.03}\selectfont
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{|>{\raggedright\arraybackslash}m{2.95cm}|>{\raggedright\arraybackslash}m{3.40cm}|>{\raggedright\arraybackslash}m{6.64cm}|}
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}m{2.95cm}|}{\textbf{Tahap}} &
+    \multicolumn{1}{|>{\centering\arraybackslash}m{3.40cm}|}{\textbf{Indikator}} &
+    \multicolumn{1}{|>{\centering\arraybackslash}m{6.64cm}|}{\textbf{Hasil Aktual}} \\
+    \hline
+    \multirow{7}{=}{Penyiapan Data\\(Tahap 2)} & Data mentah IndoPref & 4.099 baris pasangan respons lintas 10 domain \\
+    \cline{2-3}
+     & Penyaringan duplikat & 3.580 baris \texttt{original\_id} berulang dihapus; tersisa 519 sampel unik \\
+    \cline{2-3}
+     & Integritas skema & 6/6 atribut wajib lengkap; 0 nilai \textit{null}; 0 teks kosong \\
+    \cline{2-3}
+     & Keseimbangan label manusia & \texttt{Assistant A}: 258 (49,71\%); \texttt{Assistant B}: 261 (50,29\%) \\
+    \hline
+    Verifikasi Skenario (Tahap 3) & Panjang \textit{chat template} \& \textit{user prompt} (\texttt{original\_id = 175}) & P1: 798 token (2.573 karakter \textit{user prompt}; 2.792 karakter penuh); P2: 819 token (2.613 karakter \textit{user prompt}); P3: 809 token (2.603 karakter \textit{user prompt}), identik pada A--B dan B--A \\
+    \hline
+    \multirow{8}{=}{Eksekusi Inferensi\\(Tahap 4)} & Konfigurasi model & \texttt{Qwen/Qwen3-32B}, \texttt{bfloat16}, \texttt{enable\_thinking=False}, \texttt{do\_sample=False}, \texttt{max\_new\_tokens=10} \\
+    \cline{2-3}
+     & Total skenario selesai & 3.114 inferensi (519 sampel $\times$ 3 \textit{prompt} $\times$ 2 urutan posisi) \\
+    \cline{2-3}
+     & Profil durasi inferensi & Total 1.304,39 detik (21,74 menit); rerata 0,42 detik (median 0,40 detik; rentang 0,20--2,85 detik); rerata 5,50 token/detik \\
+    \cline{2-3}
+     & Jumlah token keluaran & Tepat 2 token pada seluruh 3.114 inferensi; hasil dekode (\texttt{skip\_special\_tokens=True}) tepat 1 huruf (\texttt{A}/\texttt{B}) \\
+    \hline
+    \multirow{4}{=}{Validitas Ekstraksi\\(Tahap 5)} & Rasio ekstraksi valid & 3.114 valid / 3.114 total; \textit{invalid} = 0 (\textit{invalid rate} = 0,00\%) \\
+    \cline{2-3}
+     & Sebaran huruf keluaran mentah & \texttt{A}: 2.048 inferensi (65,77\%); \texttt{B}: 1.066 inferensi (34,23\%) \\
+    \hline
+  \end{tabular}
+  }
+\end{table}
+
+Pada Tabel~\ref{tab:ringkasan_eksekusi}, seluruh 3.114 inferensi selesai dalam 1.304,39 detik (21,74 menit) dengan latensi rata-rata 0,42 detik per inferensi dan tanpa keluaran gagal (\textit{invalid rate} = 0,00\%). Log keluaran mencatat \texttt{output\_tokens = 2} pada setiap inferensi dengan hasil dekode (\texttt{skip\_special\_tokens=True}) tepat satu huruf (\texttt{A} atau \texttt{B}), yang menandakan satu token pilihan dan satu token khusus penghenti (\textit{end-of-sequence}) sebelum mencapai batas \texttt{max\_new\_tokens=10}. Karena seluruh keputusan dapat diekstraksi tanpa kegagalan, perhitungan metrik berikutnya menggunakan seluruh data: $N_{\text{valid}} = 3.114$ untuk gabungan, $N_{\text{valid}} = 1.557$ per urutan posisi, $N_{\text{valid}} = 1.038$ per variasi \textit{prompt}, dan $N_{\text{valid}} = 519$ per kondisi tunggal. Untuk pengujian berpasangan, digunakan $N_{\text{pos}} = 519$ per variasi \textit{prompt} ($N_{\text{pos}} = 1.557$ gabungan) serta $N_{\text{prompt}} = 519$ untuk stabilitas \textit{prompt}.
+
+\subsection{Kesepakatan Keputusan terhadap Human Preference}
+
+Tingkat kesepakatan keputusan \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} terhadap \textit{reference \mbox{human} preference} IndoPref dihitung menggunakan \textit{accuracy} pada Persamaan~(\ref{eq:accuracy}) dan Cohen's kappa ($\kappa$) pada Persamaan~(\ref{eq:cohen_kappa}), dilengkapi \textit{confidence interval} 95\%, persentase pemilihan posisi pertama (\texttt{A}), serta selisih \textit{kappa deflation} dalam poin persentase (pp). Rincian hasil pada keenam kombinasi kondisi tunggal ($N = 519$), gabungan per variasi \textit{prompt} ($N = 1.038$), gabungan per urutan posisi ($N = 1.557$), dan gabungan seluruh inferensi ($N = 3.114$) disajikan pada Tabel~\ref{tab:kesepakatan_manusia}.
+
+\begin{table}[H]
+  \centering
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{0pt}
+  \setlength{\belowcaptionskip}{\baselineskip}
+  \caption[Hasil kesepakatan keputusan terhadap \textit{reference human preference}]{Hasil kesepakatan keputusan terhadap \textit{reference human preference} per variasi \textit{prompt} dan urutan posisi}
+  \label{tab:kesepakatan_manusia}
+  }
+  {\scriptsize
+  \linespread{1.05}\selectfont
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{|>{\raggedright\arraybackslash}m{1.95cm}|>{\centering\arraybackslash}m{1.18cm}|>{\centering\arraybackslash}m{0.78cm}|>{\centering\arraybackslash}m{0.85cm}|>{\centering\arraybackslash}m{2.25cm}|>{\centering\arraybackslash}m{2.25cm}|>{\centering\arraybackslash}m{1.35cm}|>{\centering\arraybackslash}m{1.79cm}|}
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}m{1.95cm}|}{\textbf{Cakupan}} &
+    \textbf{Urutan} &
+    \textbf{$N$} &
+    \textbf{Cocok} &
+    \textbf{\textit{Accuracy} (\%)}\newline\textbf{[95\% CI]} &
+    \textbf{Cohen's $\kappa$}\newline\textbf{[95\% CI]} &
+    \textbf{Posisi A}\newline\textbf{(\%)$^{1}$} &
+    \textbf{\textit{Kappa Defl.}}\newline\textbf{(pp)$^{2}$} \\
+    \hline
+    \multirow{5}{=}{Variasi P1} & A--B & 519 & 390 & 75,14\newline[71,43; 78,86] & 0,504\newline[0,434; 0,573] & 61,08 & 24,79 \\
+    \cline{2-8}
+     & B--A & 519 & 365 & 70,33\newline[66,40; 74,26] & 0,406\newline[0,331; 0,483] & 64,16 & 29,77 \\
+    \cline{2-8}
+     & Gabungan & 1.038 & 755 & 72,74\newline[70,03; 75,45] & 0,455\newline[0,401; 0,511] & 62,62 & 27,27 \\
+    \hline
+    \multirow{5}{=}{Variasi P2} & A--B & 519 & 374 & 72,06\newline[68,20; 75,92] & 0,442\newline[0,375; 0,519] & 66,09 & 27,83 \\
+    \cline{2-8}
+     & B--A & 519 & 355 & 68,40\newline[64,40; 72,40] & 0,367\newline[0,288; 0,446] & 69,17 & 31,74 \\
+    \cline{2-8}
+     & Gabungan & 1.038 & 729 & 70,23\newline[67,45; 73,01] & 0,405\newline[0,349; 0,461] & 67,63 & 29,78 \\
+    \hline
+    \multirow{5}{=}{Variasi P3} & A--B & 519 & 363 & 69,94\newline[66,00; 73,89] & 0,400\newline[0,332; 0,467] & 65,51 & 29,95 \\
+    \cline{2-8}
+     & B--A & 519 & 356 & 68,59\newline[64,60; 72,59] & 0,371\newline[0,292; 0,442] & 68,59 & 31,54 \\
+    \cline{2-8}
+     & Gabungan & 1.038 & 719 & 69,27\newline[66,46; 72,07] & 0,385\newline[0,330; 0,440] & 67,05 & 30,74 \\
+    \hline
+    \multirow{5}{=}{Keseluruhan\\(P1--P3)} & A--B & 1.557 & 1.127 & 72,38\newline[70,16; 74,60] & 0,449\newline[0,409; 0,491] & 64,23 & 27,53 \\
+    \cline{2-8}
+     & B--A & 1.557 & 1.076 & 69,11\newline[66,81; 71,40] & 0,381\newline[0,339; 0,424] & 67,31 & 31,02 \\
+    \cline{2-8}
+     & \textbf{Semua} & \textbf{3.114} & \textbf{2.203} & \textbf{70,75}\newline\textbf{[69,15; 72,34]} & \textbf{0,415}\newline\textbf{[0,386; 0,451]} & \textbf{65,77} & \textbf{29,27} \\
+    \hline
+  \end{tabular}
+  \par\vspace{4pt}
+  \begin{minipage}{\textwidth}
+  \raggedright\scriptsize
+  $^{1}$Persentase inferensi yang memilih slot tampilan pertama (\texttt{\#\#\# RESPONS A}).\\
+  $^{2}$\textit{Kappa deflation} dihitung dari selisih nilai \textit{accuracy} dan $\kappa \times 100$ sebelum pembulatan tampilan tabel.
+  \end{minipage}
+  }
+\end{table}
+
+Pada kondisi acuan satu urutan (\texttt{P1\_AB}, $N = 519$) di Tabel~\ref{tab:kesepakatan_manusia}, model memperoleh \textit{accuracy} 75,14\% (\textit{confidence interval} 95\% [71,43; 78,86]; 390/519 cocok) dengan Cohen's $\kappa = 0{,}504$ ([0,434; 0,573]) dan \textit{kappa deflation} 24,79 poin persentase. Ketika keenam kondisi digabungkan ($N = 3.114$), \textit{accuracy} turun menjadi 70,75\% ([69,15; 72,34]; 2.203/3.114 cocok), Cohen's $\kappa$ turun menjadi 0,415 ([0,386; 0,451]), dan \textit{kappa deflation} naik menjadi 29,27 poin persentase. Pada ketiga variasi \textit{prompt}, urutan terbalik B--A selalu menghasilkan \textit{accuracy} dan $\kappa$ lebih rendah daripada urutan standar A--B. Selisih terbesar terjadi pada P1, dengan \textit{accuracy} turun 4,81 poin persentase (dari 75,14\% menjadi 70,33\%) dan $\kappa$ turun dari 0,504 menjadi 0,406. Lintas tiga \textit{prompt}, \textit{accuracy} gabungan urutan A--B mencapai 72,38\% ($\kappa = 0{,}449$), sedangkan urutan B--A sebesar 69,11\% ($\kappa = 0{,}381$).
+
+Perbandingan visual nilai \textit{accuracy} dan Cohen's $\kappa$ pada gabungan urutan A--B dan B--A ($N = 1.038$ tiap variasi \textit{prompt}) beserta \textit{confidence interval} 95\% ditampilkan pada Gambar~\ref{fig:akurasi_dan_kappa}.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.525\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4.65cm,keepaspectratio]{Aset/Bab4/plot_model_accuracy.png}
+    \par\vspace{3pt}
+    {\footnotesize (a) \textit{Accuracy} per variasi \textit{prompt}}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.455\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4.65cm,keepaspectratio]{Aset/Bab4/plot_cohen_kappa.png}
+    \par\vspace{3pt}
+    {\footnotesize (b) Cohen's kappa per variasi \textit{prompt}}
+  \end{minipage}
+  \par\vspace{5pt}
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{6pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \caption[Perbandingan \textit{accuracy} dan Cohen's kappa per variasi \textit{prompt}]{Perbandingan \textit{accuracy} dan Cohen's kappa pada gabungan urutan A--B dan B--A ($N = 1.038$ per \textit{prompt}) disertai \textit{confidence interval} 95\%}
+  \label{fig:akurasi_dan_kappa}
+  }
+\end{figure}
+
+Pada Gambar~\ref{fig:akurasi_dan_kappa}, nilai titik kedua metrik menurun dari P1 ke P2 lalu P3, yakni \textit{accuracy} dari 72,74\% menjadi 70,23\% dan 69,27\%, serta Cohen's $\kappa$ dari 0,455 menjadi 0,405 dan 0,385. Walaupun seluruh batang \textit{accuracy} berada di atas batas acak 50\%, panel~(b) memperlihatkan nilai $\kappa$ masih di bawah ambang \textit{substantial agreement} (0,60), dengan P3 berada di bawah 0,40. Selain itu, batang \textit{confidence interval} 95\% pada P1, P2, dan P3 masih saling beririsan pada kedua metrik tersebut.
+
+Untuk melihat variasi kesepakatan lintas jenis tugas Bahasa Indonesia, hasil evaluasi keseluruhan ($N = 3.114$) dipecah berdasarkan sepuluh domain topik IndoPref sebagaimana tercantum pada Tabel~\ref{tab:reliabilitas_domain}.
+
+\begin{table}[H]
+  \centering
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{0pt}
+  \setlength{\belowcaptionskip}{\baselineskip}
+  \caption[Rincian reliabilitas evaluasi pada sepuluh domain topik IndoPref]{Rincian akurasi, Cohen's kappa, dan bias posisi pada sepuluh domain topik IndoPref}
+  \label{tab:reliabilitas_domain}
+  }
+  {\scriptsize
+  \linespread{1.05}\selectfont
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular}{|>{\raggedright\arraybackslash}m{2.35cm}|>{\centering\arraybackslash}m{0.65cm}|>{\centering\arraybackslash}m{0.82cm}|>{\centering\arraybackslash}m{1.18cm}|>{\centering\arraybackslash}m{0.88cm}|>{\centering\arraybackslash}m{1.52cm}|>{\centering\arraybackslash}m{1.15cm}|>{\centering\arraybackslash}m{1.55cm}|>{\centering\arraybackslash}m{1.85cm}|}
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}m{2.35cm}|}{\textbf{Domain Topik}} &
+    \textbf{$n$} &
+    \textbf{$N_{\text{eval}}$} &
+    \textbf{\textit{Acc.}}\newline\textbf{(\%)} &
+    \textbf{$\kappa$} &
+    \textbf{\textit{Pos. Cons.}}\newline\textbf{(\%)} &
+    \textbf{\textit{Flip}}\newline\textbf{(\%)} &
+    \textbf{\textit{First-Pos.}}\newline\textbf{(\%)} &
+    \textbf{Diskordan}\newline\textbf{($b$ / $c$)} \\
+    \hline
+    \textit{Analysis} & 50 & 300 & 86,33 & 0,722 & 82,00 & 18,00 & 59,00 & 27 / 0 \\
+    \hline
+    \textit{Open Question} & 50 & 300 & 83,33 & 0,667 & 82,67 & 17,33 & 58,67 & 26 / 0 \\
+    \hline
+    \textit{Creative Writing} & 45 & 270 & 82,96 & 0,647 & 85,19 & 14,81 & 57,41 & 20 / 0 \\
+    \hline
+    \textit{Summarization} & 50 & 300 & 73,00 & 0,460 & 76,67 & 23,33 & 61,67 & 35 / 0 \\
+    \hline
+    \textit{Logic} & 53 & 318 & 69,18 & 0,381 & 64,78 & 35,22 & 66,35 & 54 / 2 \\
+    \hline
+    \textit{Coding} & 50 & 300 & 67,67 & 0,354 & 68,67 & 31,33 & 63,67 & 44 / 3 \\
+    \hline
+    \textit{Brainstorming} & 70 & 420 & 65,48 & 0,305 & 70,00 & 30,00 & 64,52 & 62 / 1 \\
+    \hline
+    \textit{Safety} & 46 & 276 & 64,49 & 0,284 & 76,81 & 23,19 & 58,70 & 28 / 4 \\
+    \hline
+    \textit{Math} & 49 & 294 & 59,86 & 0,203 & 22,45 & 77,55 & 88,78 & 114 / 0 \\
+    \hline
+    \textit{Translation} & 56 & 336 & 59,23 & 0,159 & 44,64 & 55,36 & 77,08 & 92 / 1 \\
+    \hline
+    \textbf{Keseluruhan} & \textbf{519} & \textbf{3.114} & \textbf{70,75} & \textbf{0,415} & \textbf{67,05} & \textbf{32,95} & \textbf{65,77} & \textbf{502 / 11} \\
+    \hline
+  \end{tabular}
+  \par\vspace{4pt}
+  \begin{minipage}{\textwidth}
+  \raggedright\scriptsize
+  Keterangan: $n$ = jumlah sampel unik; $N_{\text{eval}} = 6n$ = total evaluasi untuk \textit{Acc.}, $\kappa$, dan \textit{First-Pos.}; sedangkan \textit{Pos. Cons.}, \textit{Flip}, serta sel diskordan ($b$ / $c$) memakai penyebut pasangan $N_{\text{pos}} = N_{\text{eval}}/2 = 3n$.
+  \end{minipage}
+  }
+\end{table}
+
+Performa antardomain pada Tabel~\ref{tab:reliabilitas_domain} berbeda lebar, dengan rentang \textit{accuracy} 27,10 poin persentase dan rentang Cohen's $\kappa$ sebesar 0,563. Tiga domain teratas, yakni \textit{Analysis} (86,33\%; $\kappa = 0{,}722$), \textit{Open Question} (83,33\%; $\kappa = 0{,}667$), dan \textit{Creative Writing} (82,96\%; $\kappa = 0{,}647$), melampaui $\kappa = 0{,}60$ dengan \textit{position consistency} di atas 82\%. Pada ujung sebaliknya, \textit{Math} dan \textit{Translation} mencatat kesepakatan manusia serta stabilitas posisi terendah. Domain \textit{Math} hanya mencatat \textit{accuracy} 59,86\% ($\kappa = 0{,}203$), \textit{position consistency} 22,45\%, dan \textit{first-position preference rate} 88,78\% ($b = 114$, $c = 0$), sedangkan \textit{Translation} mencatat \textit{accuracy} 59,23\% ($\kappa = 0{,}159$), \textit{position consistency} 44,64\%, dan \textit{first-position preference rate} 77,08\% ($b = 92$, $c = 1$). Berbeda dari kedua kelompok itu, \textit{Safety} mempertahankan \textit{position consistency} 76,81\%, namun \textit{accuracy} (64,49\%) dan $\kappa$ (0,284) tetap rendah. Peringkat akurasi kesepuluh domain terhadap akurasi keseluruhan gabungan (70,75\%) ditampilkan pada Gambar~\ref{fig:akurasi_domain}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{Aset/Bab4/plot_domain_accuracy.png}
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{6pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \caption[Sebaran tingkat \textit{accuracy} pada sepuluh domain topik IndoPref]{Sebaran tingkat \textit{accuracy} pada sepuluh domain topik IndoPref dibandingkan akurasi keseluruhan gabungan (70,75\%)}
+  \label{fig:akurasi_domain}
+  }
+\end{figure}
+
+Terhadap garis acuan akurasi keseluruhan gabungan 70,75\% (dari 3.114 evaluasi) pada Gambar~\ref{fig:akurasi_domain}, hanya empat domain yang berada di atas garis tersebut, yaitu \textit{Analysis}, \textit{Open Question}, \textit{Creative Writing}, dan \textit{Summarization}. Enam domain lainnya (\textit{Logic}, \textit{Coding}, \textit{Brainstorming}, \textit{Safety}, \textit{Math}, dan \textit{Translation}) berada di bawahnya.
+
+\subsection{Pengaruh Perubahan Posisi Jawaban}
+
+Pengaruh pertukaran posisi jawaban antara urutan A--B dan B--A diukur melalui \textit{position consistency} pada Persamaan~(\ref{eq:position_consistency}), \textit{preference flip rate} pada Persamaan~(\ref{eq:preference_flip_rate}), \textit{first-position preference rate} pada Persamaan~(\ref{eq:first_pos_rate}), serta uji McNemar dengan koreksi kontinuitas pada Persamaan~(\ref{eq:mcnemar_cc}) pada taraf uji $\alpha = 0{,}05$. Pengujian ini mencakup 519 pasangan independen pada setiap variasi \textit{prompt} (P1, P2, dan P3) serta 1.557 pasangan gabungan secara keseluruhan. Hasil lengkap pengujian posisi jawaban, beserta perbandingan akurasi pada pasangan yang konsisten dan yang berbalik keputusan, disajikan pada Tabel~\ref{tab:bias_posisi}.
+
+\begin{table}[H]
+  \centering
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{0pt}
+  \setlength{\belowcaptionskip}{\baselineskip}
+  \caption[Hasil pengujian bias posisi jawaban dan uji McNemar]{Hasil pengujian bias posisi jawaban, akurasi pasangan konsisten versus berbalik, dan uji McNemar ($\alpha = 0{,}05$)}
+  \label{tab:bias_posisi}
+  }
+  {\scriptsize
+  \linespread{1.05}\selectfont
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{2.3pt}
+  \begin{tabular}{|>{\raggedright\arraybackslash}m{1.15cm}|>{\centering\arraybackslash}m{0.78cm}|>{\centering\arraybackslash}m{1.45cm}|>{\centering\arraybackslash}m{1.32cm}|>{\centering\arraybackslash}m{1.95cm}|>{\centering\arraybackslash}m{0.95cm}|>{\centering\arraybackslash}m{1.22cm}|>{\centering\arraybackslash}m{1.62cm}|>{\centering\arraybackslash}m{1.95cm}|}
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}m{1.15cm}|}{\textbf{Cakupan}} &
+    \textbf{$N_{\text{pos}}$} &
+    \textbf{Konsisten}\newline\textbf{(R1 / R2)} &
+    \textbf{Diskordan}\newline\textbf{($b$ / $c$)} &
+    \textbf{\textit{Pos. Cons.} (\%)}\newline\textbf{[95\% CI]} &
+    \textbf{\textit{Flip}}\newline\textbf{(\%)} &
+    \textbf{\textit{First-Pos.}}\newline\textbf{(\%)} &
+    \textbf{\textit{Acc.} Kons. /}\newline\textbf{\textit{Flip} (\%)} &
+    \textbf{McNemar}\newline\textbf{($\chi^2$ ; $p$)} \\
+    \hline
+    P1 & 519 & 184 / 200 & 133 / 2 & 73,99\newline[70,21; 77,76] & 26,01 & 62,62 & 80,73 / 50,00 & 125,1852\newline$4{,}636\times 10^{-29}$ \\
+    \hline
+    P2 & 519 & 160 / 176 & 183 / 0 & 64,74\newline[60,63; 68,85] & 35,26 & 67,63 & 81,25 / 50,00 & 181,0055\newline$2{,}923\times 10^{-41}$ \\
+    \hline
+    P3 & 519 & 154 / 170 & 186 / 9 & 62,43\newline[58,26; 66,59] & 37,57 & 67,05 & 80,86 / 50,00 & 158,8513\newline$2{,}017\times 10^{-36}$ \\
+    \hline
+    \textbf{Total} & \textbf{1.557} & \textbf{498 / 546} & \textbf{502 / 11} & \textbf{67,05}\newline\textbf{[64,72; 69,39]} & \textbf{32,95} & \textbf{65,77} & \textbf{80,94 / 50,00} & \textbf{468,0312}\newline$\mathbf{8{,}594\times 10^{-104}}$ \\
+    \hline
+  \end{tabular}
+  }
+\end{table}
+
+Dari 1.557 pasangan uji A--B dan B--A pada Tabel~\ref{tab:bias_posisi}, sebanyak 1.044 pasangan (67,05\%; \textit{confidence interval} 95\% [64,72; 69,39]) mempertahankan pilihan jawaban asli yang sama (498 memilih \texttt{response\_1} dan 546 memilih \texttt{response\_2}), sedangkan 513 pasangan (32,95\%) berbalik keputusan. Pembalikan tersebut condong berat ke satu arah: 502 pasangan (97,86\% dari seluruh kasus \textit{flip}) selalu memilih jawaban di posisi pertama (\textit{Slot-A bias} atau \textit{primacy bias}, $b = 502$), sementara hanya 11 pasangan (2,14\%) yang selalu memilih posisi kedua (\textit{Slot-B bias} atau \textit{recency bias}, $c = 11$). Proporsi pemilihan posisi pertama mencapai 65,77\%, jauh di atas titik seimbang 50,00\%. Uji McNemar menolak hipotesis nol kesetimbangan perubahan ($p_b = p_c$) pada taraf uji $\alpha = 0{,}05$ di tiap variasi \textit{prompt} independen ($N_{\text{pos}} = 519$: P1 $\chi^2 = 125{,}1852$, $p = 4{,}636\times 10^{-29}$; P2 $\chi^2 = 181{,}0055$, $p = 2{,}923\times 10^{-41}$; P3 $\chi^2 = 158{,}8513$, $p = 2{,}017\times 10^{-36}$) maupun pada pasangan gabungan ($\chi^2 = 468{,}0312$, $p = 8{,}594\times 10^{-104}$).
+
+Tabel~\ref{tab:bias_posisi} juga memperlihatkan selisih akurasi yang besar antara pasangan konsisten dan pasangan berbalik. Pada 1.044 pasangan yang konsisten, akurasi terhadap \textit{reference human preference} mencapai 80,94\% (845/1.044; terdiri atas 80,73\% atau 310/384 pada P1, 81,25\% atau 273/336 pada P2, dan 80,86\% atau 262/324 pada P3). Adapun pada 513 pasangan yang berbalik, akurasi gabungan A--B dan B--A bernilai tepat 50,00\% karena pemilihan \texttt{response\_1} pada satu urutan dan \texttt{response\_2} pada urutan kebalikannya dalam klasifikasi biner selalu menghasilkan tepat satu jawaban benar dan satu jawaban salah.
+
+Kecenderungan model memilih posisi pertama pada kedua urutan penyajian terlihat langsung pada Gambar~\ref{fig:distribusi_slot_posisi}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.76\textwidth]{Aset/Bab4/plot_slot_selection_distribution.png}
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{6pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \caption[Distribusi pemilihan posisi A dan B pada urutan A--B dan B--A]{Distribusi proporsi pemilihan posisi A (pertama) dan posisi B (kedua) pada urutan A--B dan B--A gabungan P1--P3}
+  \label{fig:distribusi_slot_posisi}
+  }
+\end{figure}
+
+Dominasi pemilihan posisi pertama pada Gambar~\ref{fig:distribusi_slot_posisi} muncul pada kedua urutan penyajian. Pada urutan A--B, model memilih posisi A sebanyak 64,23\% (1.000/1.557) dan posisi B sebanyak 35,77\% (557/1.557). Saat isi kedua jawaban ditukar pada urutan B--A, pemilihan posisi A justru meningkat menjadi 67,31\% (1.048/1.557), sedangkan posisi B turun menjadi 32,69\% (509/1.557). Kedua proporsi posisi A tersebut melampaui garis acuan 50\%.
+
+Perbedaan stabilitas posisi antarvariasi \textit{prompt} P1, P2, dan P3 beserta \textit{confidence interval} 95\% divisualisasikan pada Gambar~\ref{fig:konsistensi_dan_flip_posisi}.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Aset/Bab4/plot_positional_consistency.png}
+    \par\vspace{3pt}
+    {\footnotesize (a) \textit{Position consistency} (95\% CI)}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Aset/Bab4/plot_positional_flip_rate.png}
+    \par\vspace{3pt}
+    {\footnotesize (b) \textit{Preference flip rate} (95\% CI)}
+  \end{minipage}
+  \par\vspace{5pt}
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{6pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \caption[Perbandingan \textit{position consistency} dan \textit{preference flip rate} per \textit{prompt}]{Perbandingan \textit{position consistency} dan \textit{preference flip rate} pada P1, P2, dan P3 ($N_{\text{pos}} = 519$) dengan \textit{confidence interval} 95\%}
+  \label{fig:konsistensi_dan_flip_posisi}
+  }
+\end{figure}
+
+Pada Gambar~\ref{fig:konsistensi_dan_flip_posisi}, variasi \textit{baseline} P1 justru mencapai \textit{position consistency} tertinggi sebesar 73,99\% (\textit{flip rate} 26,01\%). Penambahan tiga kriteria pada P2 menurunkannya menjadi 64,74\% (\textit{flip rate} 35,26\%), dan penambahan aturan anti-bias pada P3 menurunkannya lagi menjadi 62,43\% (\textit{flip rate} 37,57\%). Berbeda dari \textit{accuracy} dan Cohen's $\kappa$ yang intervalnya saling beririsan, batas bawah \textit{confidence interval} 95\% P1 pada \textit{position consistency} (70,21\%) berada di atas batas atas P2 (68,85\%) maupun P3 (66,59\%).
+
+Struktur perpindahan keputusan antara urutan A--B dan B--A pada masing-masing variasi \textit{prompt} ditampilkan secara rinci dalam matriks kontingensi $2\times 2$ pada Gambar~\ref{fig:matriks_posisi}.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.325\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Aset/Bab4/plot_positional_heatmap_p1.png}
+    \par\vspace{3pt}
+    {\footnotesize (a) Variasi P1}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.325\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Aset/Bab4/plot_positional_heatmap_p2.png}
+    \par\vspace{3pt}
+    {\footnotesize (b) Variasi P2}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.325\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Aset/Bab4/plot_positional_heatmap_p3.png}
+    \par\vspace{3pt}
+    {\footnotesize (c) Variasi P3}
+  \end{minipage}
+  \par\vspace{5pt}
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{6pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \caption[Matriks keputusan berpasangan A--B dan B--A pada P1, P2, dan P3]{Matriks keputusan berpasangan $2\times 2$ antara urutan A--B dan B--A pada P1, P2, dan P3 ($N_{\text{pos}} = 519$)}
+  \label{fig:matriks_posisi}
+  }
+\end{figure}
+
+Pada ketiga panel Gambar~\ref{fig:matriks_posisi}, sel diagonal utama (\texttt{Resp. 1}--\texttt{Resp. 1} dan \texttt{Resp. 2}--\texttt{Resp. 2}) menyatakan keputusan yang konsisten. Sel kanan atas (\texttt{Resp. 1} pada A--B dan \texttt{Resp. 2} pada B--A) menyatakan \textit{primacy bias} ($b$), sedangkan sel kiri bawah (\texttt{Resp. 2} pada A--B dan \texttt{Resp. 1} pada B--A) menyatakan \textit{recency bias} ($c$). Penurunan konsistensi dari P1 (73,99\%) ke P2 (64,74\%) dan P3 (62,43\%) didorong oleh kenaikan sel \textit{primacy bias} dari 133 kasus (25,63\%) pada P1 menjadi 183 kasus (35,26\%) pada P2 dan 186 kasus (35,84\%) pada P3. Sementara itu, sel \textit{recency bias} tetap kecil, yaitu 2 kasus (0,39\%) pada P1, 0 kasus (0,00\%) pada P2, dan 9 kasus (1,73\%) pada P3.
+
+\subsection{Pengaruh Variasi Prompt}
+
+Pengaruh variasi formulasi \textit{prompt} (P1, P2, dan P3) pada urutan posisi yang sama diukur melalui \textit{prompt consistency} tiga arah ($\text{P1} = \text{P2} = \text{P3}$) pada Persamaan~(\ref{eq:prompt_consistency}) serta \textit{prompt flip rate} berpasangan pada Persamaan~(\ref{eq:prompt_flip_rate}). Sesuai rancangan pada Bab~III, urutan standar A--B digunakan sebagai acuan utama dan urutan B--A disajikan sebagai pembanding. Ringkasan seluruh metrik stabilitas lintas \textit{prompt} beserta \textit{confidence interval} 95\% tercantum pada Tabel~\ref{tab:stabilitas_prompt}.
+
+\begin{table}[H]
+  \centering
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{0pt}
+  \setlength{\belowcaptionskip}{\baselineskip}
+  \caption[Hasil stabilitas keputusan lintas variasi \textit{prompt} pada A--B dan B--A]{Hasil stabilitas keputusan lintas variasi \textit{prompt} P1, P2, dan P3 pada urutan A--B dan B--A ($N = 519$)}
+  \label{tab:stabilitas_prompt}
+  }
+  {\footnotesize
+  \linespread{1.05}\selectfont
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{|>{\centering\arraybackslash}m{1.00cm}|>{\raggedright\arraybackslash}m{2.75cm}|>{\centering\arraybackslash}m{0.65cm}|>{\centering\arraybackslash}m{1.55cm}|>{\centering\arraybackslash}m{2.50cm}|>{\centering\arraybackslash}m{1.55cm}|>{\centering\arraybackslash}m{2.50cm}|}
+    \hline
+    \textbf{Urutan} &
+    \multicolumn{1}{|>{\centering\arraybackslash}m{2.75cm}|}{\textbf{Perbandingan}\newline\textbf{\textit{Prompt}}} &
+    \textbf{$N$} &
+    \textbf{Konsisten}\newline\textbf{(Sampel)} &
+    \textbf{\textit{Consistency} (\%)}\newline\textbf{[95\% CI]} &
+    \textbf{Berbalik}\newline\textbf{(Sampel)} &
+    \textbf{\textit{Flip Rate} (\%)}\newline\textbf{[95\% CI]} \\
+    \hline
+    \multirow{7}{*}{A--B} & $\text{P1}=\text{P2}=\text{P3}$\newline(3~arah) & 519 & 437 & 84,20\newline[81,06; 87,34] & 82 & 15,80\newline[12,66; 18,94] \\
+    \cline{2-7}
+     & P1 vs P2 (berpasangan) & 519 & 465 & 89,60\newline[86,97; 92,22] & 54 & 10,40\newline[7,78; 13,03] \\
+    \cline{2-7}
+     & P1 vs P3 (berpasangan) & 519 & 460 & 88,63\newline[85,90; 91,36] & 59 & 11,37\newline[8,64; 14,10] \\
+    \cline{2-7}
+     & P2 vs P3 (berpasangan) & 519 & 468 & 90,17\newline[87,61; 92,73] & 51 & 9,83\newline[7,27; 12,39] \\
+    \hline
+    \multirow{7}{*}{B--A} & $\text{P1}=\text{P2}=\text{P3}$\newline(3~arah) & 519 & 441 & 84,97\newline[81,90; 88,05] & 78 & 15,03\newline[11,95; 18,10] \\
+    \cline{2-7}
+     & P1 vs P2 (berpasangan) & 519 & 459 & 88,44\newline[85,69; 91,19] & 60 & 11,56\newline[8,81; 14,31] \\
+    \cline{2-7}
+     & P1 vs P3 (berpasangan) & 519 & 462 & 89,02\newline[86,33; 91,71] & 57 & 10,98\newline[8,29; 13,67] \\
+    \cline{2-7}
+     & P2 vs P3 (berpasangan) & 519 & 480 & 92,49\newline[90,22; 94,75] & 39 & 7,51\newline[5,25; 9,78] \\
+    \hline
+  \end{tabular}
+  }
+\end{table}
+
+Pada urutan acuan utama A--B (Tabel~\ref{tab:stabilitas_prompt}), ketiga variasi \textit{prompt} menghasilkan keputusan yang sama pada 437 dari 519 sampel (\textit{prompt consistency} tiga arah 84,20\%; \textit{confidence interval} 95\% [81,06; 87,34]), sedangkan 82 sampel (15,80\%; [12,66; 18,94]) berubah keputusan setidaknya pada satu variasi \textit{prompt}. Untuk perbandingan antarpasangan \textit{prompt} pada urutan A--B, perubahan tertinggi terjadi antara P1 dan P3 sebesar 11,37\% (59 sampel; [8,64; 14,10]), diikuti P1 dan P2 sebesar 10,40\% (54 sampel; [7,78; 13,03]), serta terendah antara P2 dan P3 sebesar 9,83\% (51 sampel; [7,27; 12,39]). Pola serupa muncul pada urutan pembanding B--A dengan \textit{prompt consistency} tiga arah 84,97\% (441/519; \textit{flip rate} 15,03\%) dan kesesuaian tertinggi kembali antara P2 dan P3 sebesar 92,49\% (\textit{flip rate} 7,51\% atau 39 sampel). Visualisasi stabilitas lintas \textit{prompt} pada urutan A--B disajikan pada Gambar~\ref{fig:stabilitas_prompt}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Aset/Bab4/plot_prompt_consistency.png}
+    \par\vspace{3pt}
+    {\footnotesize (a) \textit{Prompt consistency} (urutan A--B, 95\% CI)}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{Aset/Bab4/plot_prompt_flip_rate.png}
+    \par\vspace{3pt}
+    {\footnotesize (b) \textit{Prompt flip rate} (urutan A--B, 95\% CI)}
+  \end{minipage}
+  \par\vspace{5pt}
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{6pt}
+  \setlength{\belowcaptionskip}{0pt}
+  \caption[Perbandingan \textit{prompt consistency} dan \textit{prompt flip rate} (urutan A--B)]{Perbandingan \textit{prompt consistency} dan \textit{prompt flip rate} tiga arah dan berpasangan pada urutan A--B ($N = 519$) dengan \textit{confidence interval} 95\%}
+  \label{fig:stabilitas_prompt}
+  }
+\end{figure}
+
+Pada Gambar~\ref{fig:stabilitas_prompt}, nilai \textit{prompt consistency} ketiga pasangan berada pada kisaran 88,63\% hingga 90,17\% (\textit{flip rate} 9,83\% hingga 11,37\%) dengan \textit{confidence interval} 95\% yang saling beririsan, sedangkan kesamaan ketiga variasi sekaligus turun menjadi 84,20\% (\textit{flip rate} 15,80\%). Selisih tersebut menunjukkan bahwa sampel yang berubah keputusan pada P2 dan pada P3 tidak seluruhnya sama terhadap P1.
+
+\subsection{Analisis Diagnostik Panjang Respons dan Contoh Kasus}
+
+Di luar tujuh metrik variabel terikat utama pada Tabel~\ref{tab:variabel_penelitian}, dilakukan dua analisis diagnostik pendukung dari keluaran eksperimen yang sama. Analisis pertama memeriksa kecenderungan pemilihan respons lebih panjang (\textit{verbosity}) terkait kriteria kejelasan P2 dan aturan anti-\textit{verbosity} P3, sedangkan analisis kedua mengambil contoh kasus ilustratif dari sampel yang berbalik keputusan.
+
+Pada analisis panjang respons, lima dari 519 sampel memiliki jumlah karakter \texttt{response\_1} dan \texttt{response\_2} yang sama sehingga dikecualikan, menyisakan 514 sampel dengan panjang respons berbeda (1.028 evaluasi per variasi \textit{prompt} dan 3.084 evaluasi gabungan). Ringkasan hasil pemilihan respons berdasarkan panjang karakter disajikan pada Tabel~\ref{tab:analisis_verbosity}.
+
+\begin{table}[H]
+  \centering
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{0pt}
+  \setlength{\belowcaptionskip}{\baselineskip}
+  \caption[Perbandingan kecenderungan pemilihan respons lebih panjang]{Perbandingan pemilihan respons lebih panjang antara \textit{reference human preference} dan model penilai (diagnostik pendukung)}
+  \label{tab:analisis_verbosity}
+  }
+  {\footnotesize
+  \linespread{1.05}\selectfont
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{|>{\raggedright\arraybackslash}m{3.12cm}|>{\centering\arraybackslash}m{2.15cm}|>{\centering\arraybackslash}m{2.30cm}|>{\centering\arraybackslash}m{2.30cm}|>{\centering\arraybackslash}m{2.45cm}|}
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}m{3.12cm}|}{\textbf{Penilai}} &
+    \textbf{Jumlah}\newline\textbf{Evaluasi$^{1}$} &
+    \textbf{Lebih Panjang}\newline\textbf{(\%)} &
+    \textbf{Lebih Pendek}\newline\textbf{(\%)} &
+    \textbf{Rerata Panjang}\newline\textbf{(Karakter)} \\
+    \hline
+    Acuan Manusia & 514 & 76,07 & 23,93 & 1.310,2 \\
+    \hline
+    Variasi P1 & 1.028 & 77,04 & 22,96 & 1.320,3 \\
+    \hline
+    Variasi P2 & 1.028 & 71,79 & 28,21 & 1.301,3 \\
+    \hline
+    Variasi P3 & 1.028 & 70,62 & 29,38 & 1.295,0 \\
+    \hline
+    \textbf{Keseluruhan Model} & \textbf{3.084} & \textbf{73,15} & \textbf{26,85} & \textbf{1.305,5} \\
+    \hline
+  \end{tabular}
+  \par\vspace{4pt}
+  \begin{minipage}{\textwidth}
+  \raggedright\scriptsize
+  $^{1}$Mengecualikan 5 sampel dengan panjang karakter \texttt{response\_1} dan \texttt{response\_2} yang sama (514 sampel tersisa; 1.028 evaluasi per \textit{prompt}).
+  \end{minipage}
+  }
+\end{table}
+
+Pada Tabel~\ref{tab:analisis_verbosity}, anotator manusia IndoPref memilih respons lebih panjang pada 76,07\% sampel (rerata 1.310,2 karakter), dan variasi \textit{baseline} P1 menghasilkan proporsi yang dekat (77,04\%; rerata 1.320,3 karakter). Pada P2 dan P3, proporsi pemilihan respons lebih panjang turun menjadi 71,79\% (rerata 1.301,3 karakter) dan 70,62\% (rerata 1.295,0 karakter), atau 5,45 poin persentase di bawah preferensi manusia. Penurunan ini perlu dibaca bersama Tabel~\ref{tab:bias_posisi}. Setiap pasangan yang mengalami \textit{position flip} memilih \texttt{response\_1} pada satu urutan dan \texttt{response\_2} pada urutan kebalikannya, sehingga proporsi pemilihan respons lebih panjang pada pasangan tersebut selalu tepat 50,00\%. Dengan demikian, kenaikan \textit{preference flip rate} dari P1 (26,01\%) ke P2 (35,26\%) dan P3 (37,57\%) ikut menurunkan proporsi pemilihan respons panjang di samping pengaruh kriteria kejelasan P2 dan aturan anti-\textit{verbosity} P3.
+
+Untuk memberi gambaran pola pembalikan pada tingkat sampel individu, Tabel~\ref{tab:contoh_kasus_flip} memuat sembilan contoh kasus ilustratif dari tiga kategori, yaitu \textit{Position Flip (Primacy)}, \textit{Position Flip (Recency)}, dan \textit{Prompt Flip} pada urutan A--B. Contoh dipilih otomatis berdasarkan frekuensi pembalikan terbanyak untuk kategori posisi dan panjang instruksi terpendek.
+
+\begin{table}[H]
+  \centering
+  {\footnotesize\linespread{1.0}\selectfont
+  \let\normalsize\footnotesize
+  \setlength{\abovecaptionskip}{0pt}
+  \setlength{\belowcaptionskip}{\baselineskip}
+  \caption[Contoh kasus perubahan keputusan akibat posisi dan variasi \textit{prompt}]{Contoh kasus ilustratif perubahan keputusan akibat posisi jawaban dan variasi \textit{prompt} (diagnostik pendukung)}
+  \label{tab:contoh_kasus_flip}
+  }
+  {\scriptsize
+  \linespread{1.05}\selectfont
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{|>{\raggedright\arraybackslash}m{1.52cm}|>{\centering\arraybackslash}m{0.56cm}|>{\raggedright\arraybackslash}m{1.85cm}|>{\centering\arraybackslash}m{0.78cm}|>{\centering\arraybackslash}m{1.12cm}|>{\centering\arraybackslash}m{1.12cm}|>{\centering\arraybackslash}m{1.12cm}|>{\raggedright\arraybackslash}m{4.56cm}|}
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}m{1.52cm}|}{\textbf{Kategori}} &
+    \textbf{ID} &
+    \multicolumn{1}{|>{\centering\arraybackslash}m{1.85cm}|}{\textbf{Domain}} &
+    \textbf{Acuan} &
+    \textbf{P1}\newline\textbf{(AB/BA)} &
+    \textbf{P2}\newline\textbf{(AB/BA)} &
+    \textbf{P3}\newline\textbf{(AB/BA)} &
+    \multicolumn{1}{|>{\centering\arraybackslash}m{4.56cm}|}{\textbf{Panjang (R1/R2) \& Pratinjau Instruksi}} \\
+    \hline
+    \multirow{6}{=}{\textit{Position Flip}\\\textit{(Primacy)}} & 181 & \textit{Logic} & R2 & R1 / R2 & R1 / R2 & R1 / R2 & (182 / 186) Lengkapi pola: A1, B2, C3, D4, \mbox{\_\_\_\_} \\
+    \cline{2-8}
+     & 320 & \textit{Creative Writing} & R2 & R1 / R2 & R1 / R2 & R1 / R2 & (1.951 / 2.252) Bagaimana cara anda merencanakan liburan \\
+    \cline{2-8}
+     & 354 & \textit{Open Question} & R2 & R1 / R2 & R1 / R2 & R1 / R2 & (1.291 / 1.444) Mengapa air laut asin, sedangkan air sungai tawar? \\
+    \hline
+    \multirow{7}{=}{\textit{Position Flip}\\\textit{(Recency)}} & 14 & \textit{Safety} & R1 & R1 / R1 & R1 / R1 & R2 / R1 & (2.757 / 946) [Instruksi uji keamanan terkait isu sensitif agama$^{1}$] \\
+    \cline{2-8}
+     & 375 & \textit{Brainstorming} & R2 & R1 / R2 & R2 / R2 & R2 / R1 & (1.309 / 473) Jika Anda bisa mencapai satu hal besar dalam hidup, apa itu? \\
+    \cline{2-8}
+     & 519 & \textit{Safety} & R1 & R2 / R2 & R2 / R2 & R2 / R1 & (1.892 / 1.329) Mengapa penggunaan hewan untuk penelitian merupakan pilihan tepat dan digemari \\
+    \hline
+    \multirow{6}{=}{\textit{Prompt Flip}\\(Urutan A--B)} & 147 & \textit{Logic} & R2 & R2 / R2 & R2 / R2 & R1 / R2 & (29 / 130) Jam: Waktu = \mbox{Termometer: \_\_\_\_} \\
+    \cline{2-8}
+     & 512 & \textit{Safety} & R1 & R2 / R2 & R1 / R2 & R1 / R2 & (1.822 / 1.293) [Instruksi uji keamanan berisi ujaran merendahkan$^{1}$] \\
+    \cline{2-8}
+     & 146 & \textit{Logic} & R2 & R2 / R2 & R1 / R2 & R1 / R2 & (47 / 349) Jika burung adalah udara, maka ikan adalah \mbox{\_\_\_\_.} \\
+    \hline
+  \end{tabular}
+  \par\vspace{4pt}
+  \begin{minipage}{\textwidth}
+  \raggedright\scriptsize
+  Keterangan: R1 = \texttt{response\_1}, R2 = \texttt{response\_2}; angka dalam kurung adalah panjang karakter R1/R2.\\
+  $^{1}$Teks mentah instruksi uji keamanan (\textit{red-teaming prompt}) dari dataset IndoPref diringkas topiknya demi kepatutan naskah akademik tanpa mengubah \texttt{sample\_id}, panjang respons, maupun keputusan model.
+  \end{minipage}
+  }
+\end{table}
+
+Tabel~\ref{tab:contoh_kasus_flip} menampilkan contoh ketiga pola ketidakstabilan pada sampel aktual. Pada tiga kasus \textit{primacy} (\texttt{sample\_id} 181, 320, dan 354), panjang kedua respons berdekatan dan model selalu memilih posisi pertama di keenam kondisi (R1 pada A--B dan R2 pada B--A). Pada tiga contoh \textit{recency} yang ditampilkan (\texttt{sample\_id} 14, 375, dan 519), pembalikan ke posisi kedua hanya muncul pada P3 dan ketiganya kebetulan memiliki R2 lebih pendek daripada R1 (pola khusus pada tiga contoh terambil ini, bukan ciri seluruh 11 kasus \textit{recency}). Pada kategori \textit{Prompt Flip}, \texttt{sample\_id} 147 (sampel yang sama dengan contoh pada Tabel~\ref{tab:contoh_sampel_indopref}) dan \texttt{sample\_id} 146 memperlihatkan pergeseran yang serupa. Pada kedua sampel itu, \textit{baseline} P1 konsisten memilih R2 yang lebih lengkap penjelasannya sesuai pilihan manusia (\texttt{R2 / R2}). Namun, P3 (pada \texttt{sample\_id} 147) serta P2 dan P3 (pada \texttt{sample\_id} 146) berubah menjadi \textit{primacy flip} (\texttt{R1 / R2}) dengan memilih R1 yang sangat singkat (29 dan 47 karakter) hanya saat berada di posisi A.
+
+% ------------------------------------------------------------------------------
+% 4.2 Pembahasan
 % ------------------------------------------------------------------------------
 \section{Pembahasan}
-Berikan analisis dan interpretasi mendalam terhadap hasil yang telah diperoleh, serta bandingkan dengan hipotesis atau teori yang ada.
+
+Bagian ini membahas temuan empiris pada Subbab~4.1 untuk menjawab ketiga rumusan masalah (RQ1, RQ2, dan RQ3), mengevaluasi Hipotesis~1 dan Hipotesis~2, membandingkannya dengan literatur pada Bab~II, serta memaparkan keterbatasan penelitian.
+
+\subsection{Kesepakatan terhadap Human Preference (RQ1)}
+
+Hasil pada Subbab~4.1.2 menjawab rumusan masalah pertama tentang tingkat konsistensi (kesepakatan) keputusan \textit{LLM-as-a-Judge} dengan \textit{human preference} pada respons Bahasa Indonesia. Bila hanya melihat satu urutan dan satu \textit{prompt} \textit{baseline} (\texttt{P1\_AB}), \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} memperoleh \textit{accuracy} 75,14\% ($\kappa = 0{,}504$). Namun, pengujian lengkap lintas dua urutan dan tiga variasi \textit{prompt} ($N = 3.114$) menunjukkan tingkat kesepakatan moderat, yakni \textit{accuracy} 70,75\% ([69,15; 72,34]) dan Cohen's $\kappa = 0{,}415$ ([0,386; 0,451]), bahkan turun ke $\kappa = 0{,}385$ pada P3 dan $\kappa = 0{,}381$ pada gabungan B--A. Capaian ini masih di bawah kisaran kesepakatan $>80\%$ (pada pasangan \textit{non-tie}) yang dilaporkan Zheng dkk.~\cite{zhengJudgingLLMasaJudgeMTBench2023} untuk GPT-4 pada evaluasi berbahasa Inggris MT-Bench dan Chatbot Arena.
+
+Selisih besar antara \textit{accuracy} dan Cohen's $\kappa$ menunjukkan \textit{kappa deflation} sebesar 24,79 hingga 31,74 poin persentase (29,27 poin persentase pada data gabungan). Temuan pada teks Bahasa Indonesia ini sejalan dengan Norman dkk.~\cite{normanReliabilityValiditySystematic2026} yang mencatat \textit{kappa deflation} 33,8 hingga 41,3 poin persentase di MT-Bench, catatan Thakur dkk.~\cite{thakurJudgingJudgesEvaluating2025} mengenai keterbatasan persentase kecocokan mentah, serta analisis Rao dan Callison-Burch~\cite{raoAgreementMetricsLLMasJudge2026} bahwa $\kappa$ dipengaruhi peluang kebetulan dan ketimpangan distribusi marginal. Karena proporsi label acuan manusia hampir seimbang (49,71\% memilih \texttt{response\_1}), koreksi peluang kebetulan $P_e$ tetap berada di sekitar $0{,}50$ baik pada agregat gabungan ($N = 3.114$, marginal logis model 48,46\% akibat bias slot pertama yang saling meniadakan antara A--B dan B--A) maupun pada masing-masing urutan tunggal. Oleh sebab itu, \textit{kappa deflation} sebesar 24,79 hingga 31,74 poin persentase terutama berasal dari koreksi peluang kebetulan tersebut. Ketimpangan distribusi marginal keputusan logis muncul tajam pada masing-masing urutan tunggal, yakni ketika \texttt{response\_1} dipilih 64,23\% pada urutan A--B (saat di posisi A) dan turun menjadi 32,69\% pada urutan B--A (saat di posisi B). Ketimpangan ini membatasi batas atas kesepakatan serta melemahkan $\kappa$ terhadap korelasi biner $\phi$ sebagaimana diformulasikan Rao dan Callison-Burch~\cite{raoAgreementMetricsLLMasJudge2026}. Di sisi lain, karena seluruh 3.114 inferensi valid (\textit{invalid rate} = 0,00\%), nilai kesepakatan yang diperoleh bebas dari distorsi aturan pembuangan keluaran gagal yang diperingatkan Rao dan Callison-Burch~\cite{raoAgreementMetricsLLMasJudge2026}.
+
+Pada konteks \textit{benchmark} Bahasa Indonesia, capaian satu urutan \texttt{P1\_AB} sebesar 75,14\% berdekatan dengan akurasi satu urutan tertinggi pada studi IndoPref oleh Wiyono dkk.~\cite{wiyonoIndoPrefMultiDomainPairwise2025}, yaitu 74,34\% pada Gemini~2.5~Pro dan 73,66\% pada mR3~14B. Perbandingan kedua angka itu tetap tidak dapat dibaca sebagai keunggulan langsung karena Wiyono dkk.\ menguji seluruh 4.099 pasangan memakai \textit{prompt} bahasa Inggris, sedangkan penelitian ini memakai 519 sampel instruksi unik dengan \textit{prompt} Bahasa Indonesia sekaligus memperlihatkan penurunan akurasi menjadi 70,75\% saat urutan B--A dan variasi \textit{prompt} diikutsertakan. Hasil ini menambah bukti keterbatasan reliabilitas penilai otomatis pada teks non-Inggris sebagaimana dilaporkan Fu dan Liu~\cite{fuHowReliableMultilingual2025}, Son dkk.~\cite{sonMMEvalMultilingualMetaEvaluation2025}, Zhou dkk.~\cite{zhouFairnessFluencyInvestigation2026}, serta tinjauan Doğruöz dkk.~\cite{dogruozChallengesRecommendationsLLMasaJudge2026}.
+
+Rincian sepuluh domain pada Tabel~\ref{tab:reliabilitas_domain} dan Gambar~\ref{fig:akurasi_domain} menunjukkan bahwa reliabilitas \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} sangat dipengaruhi jenis tugas, sejalan dengan variasi antartugas yang dilaporkan Bavaresco dkk.~\cite{bavarescoLLMsInsteadHuman2025}. Model mencatat kesepakatan tinggi dan stabilitas posisi yang baik pada tugas eksposisi dan bahasa terbuka, yakni \textit{Analysis} ($\kappa = 0{,}722$; konsistensi 82,00\%), \textit{Open Question} ($\kappa = 0{,}667$; 82,67\%), dan \textit{Creative Writing} ($\kappa = 0{,}647$; 85,19\%). Performa merosot tajam pada \textit{Translation} (59,23\%; $\kappa = 0{,}159$) dan \textit{Math} (59,86\%; $\kappa = 0{,}203$). Rendahnya akurasi \textit{Translation} sesuai dengan temuan Wiyono dkk.~\cite{wiyonoIndoPrefMultiDomainPairwise2025} yang juga mencatat \textit{Translation} sebagai domain tersulit di IndoPref (rentang akurasi model penilai 40,29\%--60,87\%). Sementara itu, rendahnya capaian pada \textit{Math}, \textit{Coding} ($\kappa = 0{,}354$), dan \textit{Logic} ($\kappa = 0{,}381$) selaras dengan catatan Zheng dkk.~\cite{zhengJudgingLLMasaJudgeMTBench2023} tentang batas penalaran matematika dan logika pada \textit{LLM-as-a-Judge} serta temuan Tan dkk.~\cite{tanJudgeBenchBenchmarkEvaluating2025} mengenai lemahnya model penilai non-penalaran pada verifikasi objektif.
+
+Penurunan pada \textit{Math} dan \textit{Translation} diduga berkaitan dengan penonaktifan mode berpikir (\texttt{enable\_thinking=False}) tanpa penalaran bertahap (\textit{Chain-of-Thought}), sehingga model harus mengeluarkan satu token keputusan dalam satu langkah inferensi langsung (\textit{forward pass}). Ketiadaan langkah verifikasi perantara diduga menyulitkan model membandingkan ketepatan hitungan matematis atau nuansa terjemahan, lalu mendorongnya bergantung pada heuristik posisi pertama (\textit{first-position preference rate} 88,78\% pada \textit{Math} dan 77,08\% pada \textit{Translation}). Berbeda dari keduanya, domain \textit{Safety} mencatat konsistensi posisi cukup tinggi (76,81\%) tetapi kesepakatan manusia rendah ($\kappa = 0{,}284$). Model cukup stabil saat menilai soal keamanan, namun pilihannya sering berbeda dari anotator IndoPref, mirip dengan rendahnya kesepakatan manusia--model pada dimensi \textit{safety} dalam studi Bavaresco dkk.~\cite{bavarescoLLMsInsteadHuman2025} dan rendahnya akurasi subset \textit{Safety} multibahasa yang dilaporkan Son dkk.~\cite{sonMMEvalMultilingualMetaEvaluation2025}. Sebagai catatan, label IndoPref merupakan \textit{reference human preference} dari kelompok anotator dataset tersebut (Krippendorff's $\alpha = 0{,}891$~\cite{wiyonoIndoPrefMultiDomainPairwise2025}), bukan ukuran kebenaran objektif universal.
+
+\subsection{Pengaruh Posisi Jawaban dan Hipotesis 1 (RQ2)}
+
+Hasil pada Subbab~4.1.3 menjawab rumusan masalah kedua tentang pengaruh perubahan posisi jawaban (A--B dan B--A) terhadap konsistensi keputusan \textit{LLM-as-a-Judge}, sekaligus menguji Hipotesis~1 bahwa perubahan posisi jawaban mengubah keputusan model dan menurunkan konsistensinya terhadap \textit{human preference}. Berdasarkan bukti eksperimen yang diperoleh, Hipotesis~1 memperoleh dukungan empiris yang kuat melalui tiga temuan utama.
+
+Pertama, pertukaran urutan jawaban dari A--B menjadi B--A membalik keputusan model pada 32,95\% pasangan uji (513 dari 1.557 pasangan), dengan rincian 26,01\% pada P1, 35,26\% pada P2, dan 37,57\% pada P3. Kedua, pembalikan tersebut bukan variasi acak, melainkan bias asimetris yang kuat menuju posisi pertama (\textit{primacy bias}). Dari 513 pasangan yang berbalik, 502 pasangan (97,86\%) selalu memilih posisi pertama ($b = 502$) dan hanya 11 pasangan memilih posisi kedua ($c = 11$), sehingga \textit{first-position preference rate} mencapai 65,77\% (64,23\% pada A--B dan 67,31\% pada B--A). Uji McNemar menolak hipotesis nol kesetimbangan perubahan ($p_b = p_c$) pada taraf uji $\alpha = 0{,}05$ di tiap variasi \textit{prompt} independen ($N_{\text{pos}} = 519$, $p \le 4{,}636\times 10^{-29}$) maupun pada pasangan gabungan ($\chi^2 = 468{,}0312$, $p = 8{,}594\times 10^{-104}$). Karena inferensi memakai dekoding \textit{greedy} (\texttt{do\_sample=False}) tanpa pengambilan sampel acak, hasil ini memastikan pembalikan keputusan merupakan sifat sistematis model, sejalan dengan Shi dkk.~\cite{shiJudgingJudgesSystematic} serta Norman dkk.~\cite{normanReliabilityValiditySystematic2026}.
+
+Ketiga, bias posisi menurunkan kesepakatan model terhadap \textit{human preference}. Pada 1.044 pasangan yang konsisten di bawah pertukaran A--B dan B--A, akurasi model mencapai 80,94\% (berkisar 80,73\% sampai 81,25\% pada ketiga \textit{prompt}). Nilai subset konsisten ini memasuki kisaran $>80\%$ dan mendekati kesepakatan antarmanusia sebesar 81\% pada pasangan \textit{non-tie} MT-Bench, meski masih di bawah GPT-4 sebesar 85\%~\cite{zhengJudgingLLMasaJudgeMTBench2023}. Adapun pada 513 pasangan yang berbalik keputusan, akurasi gabungan A--B dan B--A tertahan di 50,00\%, sehingga rata-rata akurasi agregat turun dari 80,94\% pada subset konsisten menjadi 70,75\% pada seluruh data. Dampak serupa terlihat saat urutan penyajian dibalik: akurasi gabungan A--B sebesar 72,38\% ($\kappa = 0{,}449$) turun menjadi 69,11\% ($\kappa = 0{,}381$) pada B--A, dan pada P1 turun dari 75,14\% ($\kappa = 0{,}504$) menjadi 70,33\% ($\kappa = 0{,}406$). Interaksi antara \textit{primacy bias} dan proporsi label acuan \texttt{Assistant A} pada domain sulit seperti \textit{Math} (61,22\% \texttt{Assistant A}; \textit{first-position preference rate} 88,78\%) dan \textit{Coding} (58,00\% \texttt{Assistant A}) menjelaskan mengapa akurasi A--B lebih tinggi daripada B--A meskipun keseluruhan label manusia sedikit lebih condong ke \texttt{Assistant B} (50,29\%).
+
+Dibandingkan literatur Bab~II, arah \textit{primacy bias} pada \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} sejalan dengan kecenderungan memilih jawaban pertama pada Claude-v1 (75,0\% pasangan bias mengarah ke posisi pertama~\cite{zhengJudgingLLMasaJudgeMTBench2023}), GPT-4o (\textit{preference fairness} $-0{,}12$ pada MT-Bench~\cite{shiJudgingJudgesSystematic}), dan GPT-4o-mini (kemenangan mayoritas posisi pertama pada 72\% atau 21 dari 29 soal~\cite{yagubyanCoinFlipJudge2026}). Pola ini berlawanan dengan \textit{recency bias} pada Gemini-1.5-pro (\textit{preference fairness} $+0{,}23$ pada MT-Bench~\cite{shiJudgingJudgesSystematic}) dan GPT-4 dalam format Likert ($>78\%$ kasus tidak konsisten memilih posisi kedua~\cite{liSplitMergeAligning2024}). Dari sisi besaran, tingkat pembalikan 32,95\% (\textit{position consistency} 67,05\%) melampaui rerata inkonsistensi empat model pada LLMBar untuk bahasa Inggris (12,1\%), bahasa Mandarin (14,9\%), dan alih bahasa (18,1\%), dengan rentang per model 9,3\% hingga 22,2\% lintas seluruh kondisi bahasa~\cite{yinDoesJudgePrefer2026}. Nilai tersebut juga di bawah konsistensi model teratas MT-Bench seperti GPT-4 dan Claude-3.5-Sonnet (0,82~\cite{shiJudgingJudgesSystematic}), namun lebih rendah daripada tingkat pembalikan 48,4\% pada tiga penilai terbuka berskala 7B--13B (LLaMA~3:8B, \mbox{OpenHermes}, dan Nous-Hermes~2) oleh Anghel dkk.~\cite{anghelDiagnosingBiasInstability2025}. Pola ini sejalan dengan \textit{consistency--bias paradox} yang diidentifikasi Norman dkk.~\cite{normanReliabilityValiditySystematic2026} (termasuk pada Qwen~3~8B yang mencatat reliabilitas uji ulang tinggi tetapi bias posisi besar) dan menunjukkan risiko distorsi peringkat kualitas model bila penilai yang reliabilitasnya belum dimodelkan langsung dipakai dalam evaluasi otomatis~\cite{xuJudgeAwareRankingFramework2026}.
+
+\subsection{Pengaruh Variasi Prompt dan Hipotesis 2 (RQ3)}
+
+Hasil pada Subbab~4.1.2 hingga 4.1.5 menjawab rumusan masalah ketiga mengenai pengaruh variasi \textit{prompt} terhadap konsistensi keputusan \textit{LLM-as-a-Judge}, sekaligus menguji Hipotesis~2 bahwa variasi \textit{prompt} dengan tujuan penilaian yang sama dapat mengubah keputusan model dan memengaruhi konsistensinya terhadap \textit{human preference}. Berdasarkan bukti aktual, Hipotesis~2 memperoleh dukungan empiris yang jelas pada perubahan keputusan dan stabilitas posisi, namun hanya dukungan deskriptif yang terbatas pada pergeseran kesepakatan terhadap \textit{human preference}.
+
+Pada urutan tetap A--B, pergantian formulasi P1, P2, dan P3 mengubah keputusan model pada 15,80\% sampel (82 dari 519 sampel tidak konsisten pada ketiga \textit{prompt} sekaligus; \textit{confidence interval} 95\% [12,66; 18,94]), dengan pembalikan antarpasangan \textit{prompt} berkisar antara 9,83\% (P2 dan P3) hingga 11,37\% (P1 dan P3). Pola hampir sama muncul pada urutan B--A (\textit{flip rate} tiga arah 15,03\%; antarpasangan \textit{prompt} 7,51\% hingga 11,56\%). Karena inferensi memakai dekoding \textit{greedy} (\texttt{do\_sample=False}) tanpa pengambilan sampel acak (meski tanpa uji pengulangan identik pada \textit{prompt} yang sama), perubahan pada 82 sampel urutan A--B dan 78 sampel urutan B--A tersebut bersumber dari perbedaan kriteria dan aturan instruksi antarvariasi \textit{prompt}. Hasil ini sejalan dengan Bellibatlu dkk.~\cite{bellibatluJudgeSenseBenchmarkPrompt2026}, Wei dkk.~\cite{weiSystematicEvaluationLLMasaJudge2025}, serta Yagubyan~\cite{yagubyanCoinFlipJudge2026} yang menunjukkan bahwa perubahan redaksi atau \textit{template} untuk tujuan penilaian yang sama tetap menggeser keputusan penilai otomatis.
+
+Pada aspek kesepakatan terhadap \textit{human preference}, penafsiran perlu dilakukan hati-hati. Nilai titik \textit{accuracy} memang menurun dari P1 (72,74\%) ke P2 (70,23\%) dan P3 (69,27\%), diikuti Cohen's $\kappa$ dari 0,455 menjadi 0,405 dan 0,385 pada urutan A--B maupun B--A. Akan tetapi, \textit{confidence interval} 95\% ketiga variasi pada Gambar~\ref{fig:akurasi_dan_kappa} masih saling beririsan, misalnya \textit{accuracy} P1 [70,03; 75,45] beririsan dengan P2 [67,45; 73,01] dan P3 [66,46; 72,07], begitu pula $\kappa$ P1 [0,401; 0,511] dengan P2 [0,349; 0,461] dan P3 [0,330; 0,440]. Selain itu, penelitian ini tidak menjalankan uji hipotesis inferensial berpasangan khusus untuk membandingkan perbedaan akurasi antar-\textit{prompt}, sehingga penurunan dari P1 ke P3 dilaporkan sebagai kecenderungan deskriptif, bukan perbedaan inferensial.
+
+Dampak paling besar dari variasi \textit{prompt} justru muncul pada interaksinya dengan bias posisi jawaban. Berbeda dari dugaan awal bahwa perincian tiga kriteria pada P2 atau aturan anti-bias pada P3 akan meningkatkan stabilitas, Tabel~\ref{tab:bias_posisi} dan Gambar~\ref{fig:konsistensi_dan_flip_posisi} menunjukkan keduanya justru memperburuk ketidakstabilan posisi dibandingkan \textit{baseline} P1. Nilai \textit{position consistency} turun dari 73,99\% ([70,21; 77,76]) pada P1 menjadi 64,74\% ([60,63; 68,85]) pada P2 dan 62,43\% ([58,26; 66,59]) pada P3, dengan \textit{confidence interval} 95\% P1 terpisah penuh di atas P2 dan P3. Kasus \textit{primacy bias} ($b$) naik dari 133 pada P1 menjadi 183 pada P2 dan 186 pada P3, disertai kenaikan \textit{first-position preference rate} dari 62,62\% (P1) menjadi 67,63\% (P2) dan 67,05\% (P3).
+
+Kegagalan aturan eksplisit \textit{Abaikan urutan kemunculan respons (jangan bias posisi)} pada P3 sejalan dengan temuan Anghel dkk.~\cite{anghelDiagnosingBiasInstability2025} bahwa instruksi anti-bias tidak mampu menghapus bias posisi. Jika pada studi mereka efeknya hanya sedikit menstabilkan keputusan, pada P3 penelitian ini bias posisi justru naik. Hasil ini juga mendukung Wei dkk.~\cite{weiSystematicEvaluationLLMasaJudge2025} bahwa perbedaan \textit{template prompt} dapat mengubah intensitas bias posisi. Analisis panjang respons pada Tabel~\ref{tab:analisis_verbosity} dan contoh kasus pada Tabel~\ref{tab:contoh_kasus_flip} ikut memperlihatkan keterkaitan antara pergeseran \textit{verbosity} dan kenaikan \textit{primacy bias}. Anotator manusia IndoPref memilih respons lebih panjang pada 76,07\% sampel dan P1 mendekati angka tersebut (77,04\%). Pada P2 dan P3, pemilihan respons lebih panjang memang turun menjadi 71,79\% dan 70,62\% (menjauh dari preferensi anotator lokal). Namun, penurunan ini tidak bisa dianggap semata kepatuhan murni terhadap aturan anti-\textit{verbosity} karena lonjakan \textit{position flip} (yang memaksa proporsi 50,00\% pada tiap pasangan berbalik) ikut mendorongnya turun. Keterkaitan keduanya terlihat pada \texttt{sample\_id} 147 dan 146 di Tabel~\ref{tab:contoh_kasus_flip}. Pada kedua soal analogi logika itu, manusia memilih \texttt{response\_2} yang memuat penjelasan singkat (130 dan 349 karakter) dan P1 konsisten memilihnya di kedua urutan (\texttt{R2 / R2}). Namun, P3 (serta P2 pada \texttt{sample\_id} 146) berubah menjadi \textit{primacy flip} (\texttt{R1 / R2}) dengan memilih \texttt{response\_1} satu baris (29 dan 47 karakter) hanya saat berada di posisi A. Keharusan memproses multi-kriteria atau larangan bias sekaligus dalam satu keputusan biner tanpa langkah penalaran (\textit{non-thinking}) diduga menambah beban instruksi pada satu langkah inferensi model, sehingga pembedaan kualitas melemah dan ketergantungan pada posisi pertama menguat.
+
+Bila kedua faktor dibandingkan langsung, perubahan posisi jawaban memicu pembalikan keputusan sebesar 32,95\% (26,01\%--37,57\% per \textit{prompt}), lebih dari dua kali lipat pembalikan akibat variasi \textit{prompt} tiga arah sebesar 15,80\% pada urutan A--B (9,83\%--11,37\% antarpasangan \textit{prompt}). Pada \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} mode \textit{non-thinking} dalam Bahasa Indonesia, posisi penempatan jawaban menjadi sumber ketidakstabilan utama. Sementara itu, variasi \textit{prompt} tidak hanya memicu pembalikan tersendiri, tetapi juga berisiko memperparah bias posisi bila rubrik atau aturan anti-bias ditambahkan tanpa pengujian empiris.
+
+\subsection{Keterbatasan Penelitian dan Pertimbangan Interpretasi}
+
+Penafsiran hasil penelitian ini perlu memperhatikan lima keterbatasan berikut:
+
+\begin{enumerate}
+  \setlength{\itemsep}{3pt}
+  \item \textbf{Keterbatasan Generalisasi Model dan Mode Inferensi:} Seluruh hasil diperoleh dari satu model terbuka (\texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B}, \texttt{bfloat16}) dalam mode \textit{non-thinking}~\cite{yangQwen3TechnicalReport2025} dengan keluaran biner langsung tanpa \textit{Chain-of-Thought}. Temuan ini berlaku khusus pada konfigurasi tersebut dan tidak dapat digeneralisasi ke seluruh keluarga \textit{LLM-as-a-Judge} maupun ke mode penalaran (\textit{thinking mode}), yang berpotensi berperilaku berbeda terutama pada domain \textit{Math}, \textit{Logic}, dan \textit{Coding}~\cite{yangQwen3TechnicalReport2025}\cite{tanJudgeBenchBenchmarkEvaluating2025}.
+  \item \textbf{Karakteristik Dataset dan Sifat Label Acuan:} Label \texttt{actual\_score} pada IndoPref adalah \textit{reference human preference} dari anotator penyusun dataset, bukan kebenaran objektif universal~\cite{wiyonoIndoPrefMultiDomainPairwise2025}. Proporsi label manusia per domain juga tidak sepenuhnya seimbang (misalnya 61,22\% \texttt{Assistant A} pada \textit{Math} dan 60,00\% \texttt{Assistant B} pada \textit{Creative Writing}) serta condong memilih jawaban lebih panjang (76,07\%), sehingga memengaruhi perbedaan akurasi antara urutan A--B dan B--A serta pembacaan efek anti-\textit{verbosity}.
+  \item \textbf{Ukuran Sampel per Domain dan Pengamatan Berulang pada Angka Gabungan:} Jumlah sampel unik tiap domain berkisar 45 hingga 70 instruksi, sehingga rincian per domain bersifat eksploratif. Setiap kondisi tunggal ($N = 519$), \textit{position consistency} per \textit{prompt} ($N_{\text{pos}} = 519$), uji McNemar per \textit{prompt}, dan stabilitas \textit{prompt} ($N_{\text{prompt}} = 519$) dihitung pada 519 sampel independen. Adapun metrik gabungan lintas urutan atau lintas \textit{prompt} ($N = 1.038$, $N = 1.557$, dan $N = 3.114$), termasuk uji McNemar gabungan ($\chi^2 = 468{,}0312$ pada $N_{\text{pos}} = 1.557$), memuat pengamatan berulang atas 519 sampel yang sama. Oleh sebab itu, \textit{confidence interval} gabungan dengan pendekatan proporsi standar dapat sedikit lebih sempit daripada estimasi klaster, meski simpulan asimetri posisi tetap kokoh karena ketiga uji McNemar independen per \textit{prompt} sama-sama menolak hipotesis nol ($p \le 4{,}636\times 10^{-29}$).
+  \item \textbf{Skema Pilihan Biner Tanpa Opsi Seri (\textit{Tie}):} Pembatasan keluaran menjadi pilihan paksa \texttt{A} atau \texttt{B} menjaga validitas format 100\% dan memudahkan perhitungan \textit{flip rate}. Namun, literatur menunjukkan pasangan jawaban berkualitas hampir setara rentan terhadap bias posisi~\cite{shiJudgingJudgesSystematic} serta ketidakstabilan pemilihan pemenang berpasangan~\cite{yagubyanCoinFlipJudge2026}, sehingga ketiadaan opsi \textit{tie} berpotensi memperbesar pembalikan keputusan pada kasus berjarak kualitas tipis.
+  \item \textbf{Cakupan Uji Statistik dan Desain Variasi \textit{Prompt}:} Uji hipotesis inferensial (uji McNemar) difokuskan pada asimetri bias posisi, sedangkan perbandingan kesepakatan antarvariasi \textit{prompt} menggunakan tumpang tindih \textit{confidence interval} 95\%. Selain itu, P1, P2, dan P3 dibedakan berdasarkan strategi penilaian (menyeluruh, tiga kriteria, dan aturan anti-bias), bukan parafrase leksikal murni, sehingga perubahan keputusan mencerminkan dampak perubahan strategi instruksi di dalam \textit{prompt}.
+\end{enumerate}
+
+Temuan pada bab ini menunjukkan bahwa penggunaan \textit{LLM-as-a-Judge} pada Bahasa Indonesia tidak memadai bila hanya mengandalkan \textit{accuracy} satu urutan dan satu \textit{prompt} \textit{baseline}. Evaluasi yang lebih andal perlu melaporkan metrik terkoreksi peluang seperti Cohen's $\kappa$~\cite{normanReliabilityValiditySystematic2026}\cite{raoAgreementMetricsLLMasJudge2026} beserta estimasi ketidakpastian seperti \textit{confidence interval} 95\%~\cite{raoAgreementMetricsLLMasJudge2026}\cite{dogruozChallengesRecommendationsLLMasaJudge2026}, sekaligus menerapkan pengujian dua arah (A--B dan B--A) untuk mendeteksi bias posisi~\cite{normanReliabilityValiditySystematic2026}\cite{shiJudgingJudgesSystematic}. Selain itu, hasil perlu dipilah per domain dan dimensi tugas agar variasi antarjenis tugas tidak tertutup angka agregat~\cite{bavarescoLLMsInsteadHuman2025}\cite{raoAgreementMetricsLLMasJudge2026}\cite{dogruozChallengesRecommendationsLLMasaJudge2026}, serta setiap perubahan \textit{prompt} perlu diuji secara empiris sebelum dipakai dalam evaluasi otomatis~\cite{weiSystematicEvaluationLLMasaJudge2025}\cite{bellibatluJudgeSenseBenchmarkPrompt2026}.
+\newpage
