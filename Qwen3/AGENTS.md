@@ -47,5 +47,5 @@ Bertindak sebagai **AI Evaluation Engineer** untuk paket evaluasi single-model `
 ## Kriteria Selesai
 
 - Setiap perubahan logika dilengkapi unit test terkait dan lulus `pytest -c Qwen3/pyproject.toml Qwen3/tests/unit -v`.
-- Keselarasan prompt, rumus metrik, 10 artefak tabel, dan 12 pasang plot PNG/SVG terhadap rancangan penelitian pada `Laporan/` tetap terjaga.
+- Keselarasan prompt, rumus metrik, 10 artefak tabel, dan 12 pasang plot PNG/PDF terhadap rancangan penelitian pada `Laporan/` tetap terjaga.
 - Tidak ada berkas sensitif yang ikut ter-track Git.

@@ -1,7 +1,7 @@
 import logging
-from pathlib import Path
 import re
-from typing import Any, List, Optional, Sequence, Tuple, Union
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -9,6 +9,13 @@ import seaborn as sns
 
 from qwen3_eval.config.schemas import VisualizationConfig
 from qwen3_eval.config.settings import load_experiment_config
+
+_PDF_EXPORT_RC: Dict[str, int] = {
+    "pdf.fonttype": 42,
+    "ps.fonttype": 42,
+    "pdf.compression": 6,
+}
+_PDF_PAD_INCHES = 0.04
 
 
 def configure_matplotlib_theme(viz_config: Optional[VisualizationConfig] = None) -> None:
@@ -25,6 +32,9 @@ def configure_matplotlib_theme(viz_config: Optional[VisualizationConfig] = None)
             "legend.fontsize": 9.5,
             "figure.dpi": cfg.dpi,
             "savefig.dpi": cfg.dpi,
+            "savefig.facecolor": "white",
+            "savefig.transparent": False,
+            **_PDF_EXPORT_RC,
         }
     )
 
@@ -116,9 +126,17 @@ def export_panels(
 
             full_base = results_dir / base_name
             fig.savefig(f"{full_base}.png", dpi=resolved_dpi, bbox_inches="tight")
-            fig.savefig(f"{full_base}.svg", format="svg", bbox_inches="tight")
+            with plt.rc_context(_PDF_EXPORT_RC):
+                fig.savefig(
+                    f"{full_base}.pdf",
+                    format="pdf",
+                    bbox_inches="tight",
+                    pad_inches=_PDF_PAD_INCHES,
+                    facecolor="white",
+                    transparent=False,
+                )
             target_ax.set_title(orig_title, fontweight="bold", pad=10)
-            logger.info("fig_saved | name=%s | formats=png,svg | path=%s", base_name, results_dir)
+            logger.info("fig_saved | name=%s | formats=png,pdf | path=%s", base_name, results_dir)
 
         for ax in ax_list:
             ax.set_visible(True)

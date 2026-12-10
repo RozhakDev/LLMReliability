@@ -245,19 +245,31 @@ def test_metrics_preview_and_positional_diagnostics() -> None:
     assert "Mean Latency" in metrics_map["Inference Runtime Profile"]
 
 
-def test_plot_dataset_profile_exports_png_and_svg(
+def test_plot_dataset_profile_exports_png_and_pdf(
     tmp_path: Path,
     make_eval_df: Callable[[int], pd.DataFrame],
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    from qwen3_eval.visualization import plot_dataset_profile
+    import matplotlib.pyplot as plt
+
+    from qwen3_eval.visualization import configure_matplotlib_theme, plot_dataset_profile
+
+    configure_matplotlib_theme()
+    assert plt.rcParams["pdf.fonttype"] == 42
+    assert plt.rcParams["ps.fonttype"] == 42
 
     df_eval = make_eval_df(9)
     plot_dataset_profile(df_eval, tmp_path, test_logger, dpi=72, show_inline=False)
     for base_name in ("plot_dataset_domain_distribution", "plot_dataset_preference_balance"):
         assert (tmp_path / f"{base_name}.png").is_file()
-        assert (tmp_path / f"{base_name}.svg").is_file()
+        pdf_path = tmp_path / f"{base_name}.pdf"
+        assert pdf_path.is_file()
+        assert not (tmp_path / f"{base_name}.svg").exists()
+        pdf_bytes = pdf_path.read_bytes()
+        assert pdf_bytes.startswith(b"%PDF-")
+        assert b"/FontFile2" in pdf_bytes
+        assert b"/Subtype /Type3" not in pdf_bytes
 
     with caplog.at_level(logging.WARNING, logger=test_logger.name):
         plot_dataset_profile(pd.DataFrame(), tmp_path, test_logger, dpi=72, show_inline=False)

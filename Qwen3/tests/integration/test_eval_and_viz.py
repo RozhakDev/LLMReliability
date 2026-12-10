@@ -302,4 +302,7 @@ def test_single_model_evaluation_tables_and_all_12_plots(
         "plot_prompt_flip_rate",
     ):
         assert (artifacts.results_dir / f"{name}.png").is_file()
-        assert (artifacts.results_dir / f"{name}.svg").is_file()
+        pdf_path = artifacts.results_dir / f"{name}.pdf"
+        assert pdf_path.is_file()
+        assert pdf_path.read_bytes().startswith(b"%PDF-")
+        assert not (artifacts.results_dir / f"{name}.svg").exists()
