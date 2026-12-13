@@ -64,7 +64,7 @@ Alat penelitian mencakup perangkat keras komputasi untuk menjalankan inferensi m
     \hline
     Pustaka Evaluasi dan Visualisasi & Scikit-learn (v1.6.1), Statsmodels (v0.15.0), Matplotlib (v3.10.0), Seaborn (v0.13.2) & Perhitungan metrik evaluasi (termasuk Cohen's kappa), pengujian statistik McNemar, serta pembuatan grafik hasil pengujian. \\
     \hline
-  \end{tabular}
+  \end{tabular}\par
   }
 \end{table}
 
@@ -107,7 +107,7 @@ Selain perangkat komputasi, alat penelitian mencakup penetapan variabel bebas, v
     \cline{2-3}
      & Data Pengujian & 519 sampel pasangan jawaban unik dari dataset IndoPref yang digunakan pada seluruh kondisi pengujian. \\
     \hline
-  \end{tabular}
+  \end{tabular}\par
   }
 \end{table}
 
@@ -115,7 +115,7 @@ Berdasarkan Tabel~\ref{tab:variabel_penelitian}, pengujian dijalankan pada enam 
 
 Perhitungan ketujuh metrik pada variabel terikat serta pengujian statistik dalam penelitian ini mengacu pada Persamaan~(\ref{eq:accuracy}) sampai dengan Persamaan~(\ref{eq:prompt_flip_rate}) pada Subbab~2.2. Seluruh persamaan tersebut diterapkan pada keputusan biner yang valid (\texttt{A} atau \texttt{B}), sedangkan keluaran yang tidak memuat pilihan valid dipisahkan dan dicatat proporsinya melalui \textit{invalid rate} \cite{raoAgreementMetricsLLMasJudge2026}. Metrik kesepakatan terhadap preferensi manusia (\textit{accuracy} dan Cohen's $\kappa$) dihitung baik pada kondisi acuan satu urutan (P1 urutan A--B) maupun pada gabungan dua urutan (A--B dan B--A) untuk setiap variasi \textit{prompt} (P1, P2, dan P3), disertai rincian tingkat \textit{accuracy} pada sepuluh domain topik.
 
-Pada pengujian posisi jawaban antara urutan A--B dan B--A, konsistensi serta arah kecenderungan posisi diukur menggunakan \textit{position consistency}, \textit{preference flip rate}, dan \textit{first-position preference rate} pada Persamaan~(\ref{eq:position_consistency}) sampai dengan Persamaan~(\ref{eq:first_pos_rate}), disertai uji McNemar dengan koreksi kontinuitas pada Persamaan~(\ref{eq:mcnemar_cc}) menggunakan batas keputusan $\alpha = 0{,}05$. Apabila nilai $p < 0{,}05$ (atau $\chi^2 \ge 3{,}841$), kondisi perubahan yang seimbang ($p_b = p_c$) tidak terpenuhi, yang menandakan adanya kecenderungan arah posisi antara urutan A--B dan B--A yang bukan terjadi secara kebetulan. Sementara itu, untuk membandingkan hasil antarvariasi \textit{prompt} P1, P2, dan P3 pada urutan posisi yang sama (A--B), perubahan keputusan model diukur terlebih dahulu pada ketiga \textit{prompt} sekaligus ($\text{P1} = \text{P2} = \text{P3}$) melalui \textit{prompt consistency} pada Persamaan~(\ref{eq:prompt_consistency}), lalu dibandingkan secara berpasangan pada kombinasi $(\text{P1},\text{P2})$, $(\text{P1},\text{P3})$, dan $(\text{P2},\text{P3})$ melalui \textit{prompt flip rate} pada Persamaan~(\ref{eq:prompt_flip_rate}). Selanjutnya, perbandingan nilai kesepakatan (\textit{accuracy} dan Cohen's $\kappa$) antara P1, P2, dan P3 dilengkapi dengan perhitungan \textit{confidence interval} 95\% pada setiap variasi \textit{prompt}. Nilai \textit{confidence interval} tersebut dihitung menggunakan metode \textit{non-parametric percentile bootstrap} sebanyak 500 iterasi pengambilan sampel ulang dengan pengembalian (\textit{resampling with replacement}, persentil ke-2,5 dan ke-97,5) untuk Cohen's $\kappa$ \cite{raoAgreementMetricsLLMasJudge2026}, serta rumus $\pm 1{,}96\sqrt{\hat{p}(1-\hat{p})/n}$ dengan $\hat{p}$ adalah nilai \textit{accuracy} dan $n = N_{\text{valid}}$ untuk \textit{accuracy}. Perbandingan \textit{confidence interval} 95\% beserta nilai \textit{position consistency} pada ketiga variasi \textit{prompt} digunakan untuk melihat apakah perbedaan hasil antara P1, P2, dan P3 memiliki \textit{confidence interval} yang saling terpisah atau masih saling beririsan.
+Pada pengujian posisi jawaban antara urutan A--B dan B--A, konsistensi serta arah kecenderungan posisi diukur menggunakan \textit{position consistency}, \textit{preference flip rate}, dan \textit{first-position preference rate} pada Persamaan~(\ref{eq:position_consistency}) sampai dengan Persamaan~(\ref{eq:first_pos_rate}), disertai uji McNemar dengan koreksi kontinuitas pada Persamaan~(\ref{eq:mcnemar_cc}) menggunakan batas keputusan $\alpha = 0{,}05$. Apabila nilai $p < 0{,}05$ (atau $\chi^2 \ge 3{,}841$), perubahan keputusan ke posisi pertama dan ke posisi kedua tidak seimbang ($p_b \neq p_c$), yang menandakan adanya kecenderungan arah posisi antara urutan A--B dan B--A yang bukan terjadi secara kebetulan. Sementara itu, untuk membandingkan hasil antarvariasi \textit{prompt} P1, P2, dan P3 pada urutan posisi yang sama (A--B), perubahan keputusan model diukur terlebih dahulu pada ketiga \textit{prompt} sekaligus ($\text{P1} = \text{P2} = \text{P3}$) melalui \textit{prompt consistency} pada Persamaan~(\ref{eq:prompt_consistency}), lalu dibandingkan secara berpasangan pada kombinasi $(\text{P1},\text{P2})$, $(\text{P1},\text{P3})$, dan $(\text{P2},\text{P3})$ melalui \textit{prompt flip rate} pada Persamaan~(\ref{eq:prompt_flip_rate}). Selanjutnya, perbandingan nilai kesepakatan (\textit{accuracy} dan Cohen's $\kappa$) antara P1, P2, dan P3 dilengkapi dengan perhitungan \textit{confidence interval} 95\% pada setiap variasi \textit{prompt}. Nilai \textit{confidence interval} tersebut dihitung menggunakan metode \textit{non-parametric percentile bootstrap} sebanyak 500 iterasi pengambilan sampel ulang dengan pengembalian (\textit{resampling with replacement}, persentil ke-2,5 dan ke-97,5) untuk Cohen's $\kappa$ \cite{raoAgreementMetricsLLMasJudge2026}, serta rumus $\pm 1{,}96\sqrt{\hat{p}(1-\hat{p})/n}$ dengan $\hat{p}$ adalah nilai \textit{accuracy} dan $n = N_{\text{valid}}$ untuk \textit{accuracy}. Perbandingan \textit{confidence interval} 95\% beserta nilai \textit{position consistency} pada ketiga variasi \textit{prompt} digunakan untuk melihat apakah perbedaan hasil antara P1, P2, dan P3 memiliki \textit{confidence interval} yang saling terpisah atau masih saling beririsan.
 
 \subsection{Bahan Penelitian}
 
@@ -154,7 +154,7 @@ Setiap sampel data pada dataset IndoPref yang digunakan sebagai bahan penelitian
     \hline
     \texttt{actual\_score} & Label jawaban pilihan manusia & \texttt{Assistant B} \\
     \hline
-  \end{tabular}
+  \end{tabular}\par
   }
 \end{table}
 
@@ -202,7 +202,7 @@ Pada contoh sampel \texttt{original\_id} \texttt{147} di Tabel~\ref{tab:contoh_s
     \hline
     \multicolumn{2}{|c|}{\textbf{Total}} & \textbf{519} & \textbf{100,00} \\
     \hline
-  \end{tabular}
+  \end{tabular}\par
   }
 \end{table}
 
@@ -319,7 +319,7 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
   Pada tahap ketiga, dilakukan perancangan dua variabel bebas penelitian secara paralel sebagaimana ditunjukkan oleh dua cabang pada Gambar~\ref{fig:diagram_alir_penelitian}, yaitu variasi \textit{prompt} dan posisi jawaban. Pada cabang pertama, disusun satu pesan sistem (\textit{system prompt}) yang sama untuk seluruh skenario dan tiga variasi \textit{user prompt} berbahasa Indonesia (P1, P2, dan P3) sebagaimana disajikan pada Tabel~\ref{tab:formulasi_prompt}.
 
 \begin{table}[H]
-  \hspace*{\leftmargini}\begin{minipage}{\dimexpr\textwidth-\leftmargini\relax}
+  \hspace*{\leftmargini}\begin{minipage}[b]{\dimexpr\textwidth-\leftmargini\relax}
   \centering
   {\footnotesize
   \linespread{1.00}\selectfont
@@ -373,7 +373,7 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
     \texttt{- Abaikan panjang respons (jangan bias verbosity).}\newline
     \texttt{- FORMAT JAWABAN WAJIB: Keluarkan hanya karakter A atau B.} \\
     \hline
-  \end{tabular}
+  \end{tabular}\par
   }
   \end{minipage}
 \end{table}
@@ -383,7 +383,7 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
   Pada cabang kedua, disusun skema pertukaran posisi jawaban untuk menguji setiap variasi \textit{prompt} pada dua urutan posisi jawaban. Label bagian \texttt{\#\#\# RESPONS A} tetap diletakkan pada posisi pertama dan \texttt{\#\#\# RESPONS B} pada posisi kedua, sedangkan teks jawaban yang dimasukkan ke kedua posisi tersebut dipertukarkan sebagaimana dirinci pada Tabel~\ref{tab:skema_pertukaran_posisi}.
 
 \begin{table}[H]
-  \hspace*{\leftmargini}\begin{minipage}{\dimexpr\textwidth-\leftmargini\relax}
+  \hspace*{\leftmargini}\begin{minipage}[b]{\dimexpr\textwidth-\leftmargini\relax}
   \centering
   {\footnotesize
   \linespread{1.04}\selectfont
@@ -406,7 +406,7 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
     \hline
     B--A (Terbalik) & Jawaban Kedua & Jawaban Pertama & Dibalik mengikuti pertukaran posisi & Keputusan \texttt{A} $\rightarrow$ Jawaban Kedua;\newline Keputusan \texttt{B} $\rightarrow$ Jawaban Pertama \\
     \hline
-  \end{tabular}
+  \end{tabular}\par
   }
   \end{minipage}
 \end{table}

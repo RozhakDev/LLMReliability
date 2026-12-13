@@ -1,7 +1,7 @@
 \newif\ifTampilkanPengesahanGambar
 \TampilkanPengesahanGambarfalse
 \ifPengesahanGambar
-    \IfFileExists{Aset/BagianAwal/Lembar_Pengesahan.jpg}{%
+    \IfFileExists{Aset/Dokumen/Lembar_Pengesahan.jpg}{%
         \TampilkanPengesahanGambartrue
     }{}%
 \fi
@@ -12,7 +12,7 @@
     \null
     \begin{tikzpicture}[remember picture, overlay]
         \node[anchor=center, inner sep=0pt] at (current page.center) {%
-            \includegraphics[width=\paperwidth, height=\paperheight, keepaspectratio]{Aset/BagianAwal/Lembar_Pengesahan.jpg}%
+            \includegraphics[width=\paperwidth, height=\paperheight, keepaspectratio]{Aset/Dokumen/Lembar_Pengesahan.jpg}%
         };
     \end{tikzpicture}%
 \else

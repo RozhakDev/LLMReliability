@@ -17,6 +17,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{mathptmx}
 \usepackage{microtype}
+\usepackage{lipsum}
 \usepackage{setspace}
 \onehalfspacing
 \setlength{\parindent}{1.0cm}
@@ -29,6 +30,9 @@
 % ------------------------------------------------------------------------------
 % Margin: kiri 4cm, kanan-atas-bawah 3cm
 \usepackage[top=3cm, bottom=3cm, left=4cm, right=3cm]{geometry}
+\setlength{\intextsep}{12pt}
+\setlength{\textfloatsep}{12pt}
+\setlength{\floatsep}{12pt}
 
 \usepackage{multirow}
 \usepackage{hhline}
@@ -49,7 +53,7 @@
 \DeclareLanguageMapping{bahasa}{english}
 \DeclareFieldFormat{sentencecase}{#1}
 \appto{\bibsetup}{\interlinepenalty=10000\relax}
-\addbibresource{DaftarPustaka/Referensi.bib}
+\addbibresource{Pustaka/Referensi.bib}
 \usepackage[bookmarks,hypertexnames=false,debug]{hyperref}
 \usepackage{bookmark}
 
