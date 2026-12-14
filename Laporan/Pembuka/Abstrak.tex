@@ -10,8 +10,8 @@
 \fontsize{11pt}{13pt}\selectfont
 \singlespacing
 
-\lipsum[1]
+\textit{Large language model} semakin banyak digunakan sebagai penilai otomatis (\textit{LLM-as-a-Judge}), tetapi keandalannya pada Bahasa Indonesia masih jarang diuji terhadap bias posisi dan variasi \textit{prompt}. Penelitian ini bertujuan mengukur kesepakatan penilai otomatis terhadap preferensi manusia pada respons Bahasa Indonesia serta menganalisis pengaruh posisi jawaban dan variasi \textit{prompt} terhadap konsistensinya. Pengujian menggunakan Qwen3-32B tanpa langkah penalaran pada 519 sampel unik sepuluh domain IndoPref dalam dua urutan jawaban dan tiga \textit{prompt} Bahasa Indonesia (menyeluruh, tiga kriteria, dan anti-bias) dengan total 3.114 evaluasi valid. Kesepakatan keseluruhan tergolong sedang dengan akurasi 70,75\% dan Cohen's kappa 0,415, lebih rendah daripada evaluasi satu urutan pada \textit{prompt} dasar (75,14\% dan kappa 0,504), disertai perbedaan besar antardomain. Pertukaran posisi mengubah keputusan pada 32,95\% pasangan uji, dengan 97,86\% di antaranya memilih posisi pertama. Ketidakseimbangan ini teruji melalui uji McNemar dan menurunkan akurasi dari 80,94\% pada pasangan konsisten menjadi 70,75\%. Variasi \textit{prompt} mengubah 15,80\% keputusan urutan standar. Meskipun kesepakatan antarvariasi saling beririsan pada \textit{confidence interval} 95\%, penambahan kriteria dan aturan anti-bias justru menurunkan konsistensi posisi dari 73,99\% menjadi 64,74\% dan 62,43\%. Pada konfigurasi yang diuji, bias posisi menjadi sumber ketidakstabilan utama, sehingga evaluasi otomatis Bahasa Indonesia perlu dilengkapi pengujian dua arah dan Cohen's kappa.
 
 \vspace{0.5cm}
-\noindent \textbf{Kata Kunci:} bahasa Indonesia, \textit{llm-as-a-judge}, \textit{position bias}, preferensi manusia, \textit{prompt sensitivity}
+\noindent \textbf{Kata Kunci:} bahasa Indonesia, \textit{LLM-as-a-Judge}, \textit{position bias}, preferensi manusia, \textit{prompt sensitivity}
 \endgroup
