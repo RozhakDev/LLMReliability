@@ -87,10 +87,11 @@ _minted*/
 *.loa
 
 # AI Agent
-.agents/
 .knowledge-base/
+AGENTS.md
+.agents/
+CLAUDE.md
 
 # Obsolete & Deprecated Experiments
 Notebooks/*
 ML/*
-!*/AGENTS.md
