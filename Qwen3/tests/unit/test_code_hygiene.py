@@ -1,11 +1,11 @@
 import ast
 import io
 import json
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tokenize
+from pathlib import Path
 
 import pytest
 

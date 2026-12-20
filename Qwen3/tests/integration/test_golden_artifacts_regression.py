@@ -11,15 +11,15 @@ from qwen3_eval.metrics.reliability import evaluate_model
 pytestmark = [pytest.mark.integration, pytest.mark.golden, pytest.mark.statsmodels]
 
 
-def test_golden_bab4_metrics_tables_and_figures_match_frozen_artifacts(
-    project_dir: Path,
+def test_golden_metrics_tables_and_figures_match_frozen_artifacts(
+    artifacts_dir: Path,
     qwen3_config: ExperimentConfig,
     qwen3_paths: ExperimentPaths,
     test_logger: logging.Logger,
 ) -> None:
-    frozen_results = project_dir / "results"
+    frozen_results = artifacts_dir / "results"
     frozen_jsonl = frozen_results / qwen3_config.artifacts.output_jsonl
-    frozen_eval_pq = project_dir / "data" / "processed" / qwen3_config.dataset.eval_filename
+    frozen_eval_pq = artifacts_dir / "data" / "processed" / qwen3_config.dataset.eval_filename
 
     assert frozen_jsonl.is_file(), f"Missing frozen JSONL: {frozen_jsonl}"
     assert frozen_eval_pq.is_file(), f"Missing frozen Silver parquet: {frozen_eval_pq}"

@@ -2,8 +2,8 @@ import logging
 from pathlib import Path
 from typing import Optional, Tuple
 
-from datasets import load_dataset
 import pandas as pd
+from datasets import load_dataset
 from sklearn.model_selection import train_test_split
 
 from qwen3_eval.config import ExperimentConfig, ExperimentPaths

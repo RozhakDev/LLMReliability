@@ -17,6 +17,11 @@ def project_dir() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(scope="session")
+def artifacts_dir(project_dir: Path) -> Path:
+    return project_dir.parent / "Artefak"
+
+
 @pytest.fixture
 def qwen3_config(tmp_path: Path) -> ExperimentConfig:
     return load_experiment_config(

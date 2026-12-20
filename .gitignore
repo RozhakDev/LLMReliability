@@ -41,6 +41,7 @@ results/
 data/
 !Qwen3/src/qwen3_eval/data/
 datasets/
+/Artefak/
 
 # Model Checkpoints, Weights, & Logs
 *.safetensors
