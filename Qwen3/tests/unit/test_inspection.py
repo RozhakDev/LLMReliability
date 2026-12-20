@@ -5,6 +5,7 @@ from typing import Any, Callable, Dict
 
 import pandas as pd
 import pytest
+from tests.support.fakes import ListTokenizer
 
 from qwen3_eval.config import ExperimentConfig, ExperimentPaths, load_model_spec
 from qwen3_eval.data import (
@@ -28,23 +29,6 @@ from qwen3_eval.prompts import (
 pytestmark = pytest.mark.unit
 
 
-class _ListTokenizer:
-    def apply_chat_template(
-        self,
-        messages: Any,
-        tokenize: bool = False,
-        add_generation_prompt: bool = True,
-        enable_thinking: Any = None,
-    ) -> str:
-        return (
-            f"<|im_start|>system\n{messages[0]['content']}\n"
-            f"<|im_start|>user\n{messages[1]['content']}\n<think>\n\n</think>\n"
-        )
-
-    def __call__(self, text: str, add_special_tokens: bool = False) -> Dict[str, Any]:
-        return {"input_ids": [101, 102, 103, 104]}
-
-
 def test_data_profiling_summary_and_domain_distribution(
     qwen3_config: ExperimentConfig,
     qwen3_paths: ExperimentPaths,
@@ -63,6 +47,8 @@ def test_data_profiling_summary_and_domain_distribution(
     assert checks["Bronze Raw Records"] == "8 rows"
     assert checks["Duplicate original_id Removed"] == "2 rows"
     assert "36 inferences" in checks["Evaluation Task Matrix"]
+    assert "nulls=0 | empty_text=0" in checks["Schema Integrity"]
+    assert "Assistant A: 3 (50.00%) | Assistant B: 3 (50.00%)" == checks["Human Preference Balance"]
 
     dom_df = build_domain_distribution(df_eval)
     assert int(dom_df["Jumlah Sampel"].sum()) == 6
@@ -146,7 +132,7 @@ def test_prompt_and_chat_inspection_tables(
     df_list_tok = build_prompt_inspection_table(
         row,
         spec,
-        tokenizer=_ListTokenizer(),
+        tokenizer=ListTokenizer(),
         prompts_config_path=qwen3_config.prompts_config_path,
     )
     assert df_list_tok["Chat Template Tokens"].tolist() == [4] * 6
@@ -156,7 +142,7 @@ def test_prompt_and_chat_inspection_tables(
         "P1",
         "AB",
         spec,
-        tokenizer=_ListTokenizer(),
+        tokenizer=ListTokenizer(),
         prompts_config_path=qwen3_config.prompts_config_path,
     )
     assert "<think>" in rendered_tok
@@ -177,7 +163,7 @@ def test_prompt_and_chat_inspection_tables(
         "P1",
         spec,
         positions=("AB", "BA"),
-        tokenizer=_ListTokenizer(),
+        tokenizer=ListTokenizer(),
         prompts_config_path=qwen3_config.prompts_config_path,
     )
     assert list(preview_df.columns) == ["Kondisi", "Panjang Karakter", "Chat Template"]
@@ -315,12 +301,19 @@ def test_notebook_display_configuration_and_multiline_html() -> None:
         pd.set_option("display.max_columns", prev_cols)
 
     sample_df = pd.DataFrame(
-        [{"Kondisi": "P1_AB", "Chat Template": "<|im_start|>user\nBaris 1\n\n<think>\n\n</think>"}]
+        [
+            {
+                "Kondisi": "P1_AB",
+                "Chat Template": "<|im_start|>user\n<script>alert(1)</script>\n\n<think>\n\n</think>",
+            }
+        ]
     )
     rendered = build_multiline_html_table(sample_df, monospace_columns=("Chat Template",))
     assert "white-space:pre-wrap" in rendered
     assert "monospace" in rendered
-    assert "&lt;|im_start|&gt;user\nBaris 1\n\n&lt;think&gt;\n\n&lt;/think&gt;" in rendered
+    assert "<script>" not in rendered
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
+    assert "&lt;|im_start|&gt;user\n" in rendered
 
 
 def test_resolve_lazy_export_valid_and_missing_attr() -> None:

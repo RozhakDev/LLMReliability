@@ -26,7 +26,16 @@ from qwen3_eval.metrics.statistics import (
 )
 from qwen3_eval.visualization import generate_evaluation_plots
 
-pytestmark = [pytest.mark.integration, pytest.mark.statsmodels]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.statsmodels,
+    pytest.mark.filterwarnings(
+        "ignore:A single label was found in 'y_true' and 'y_pred':UserWarning:sklearn.metrics._classification"
+    ),
+    pytest.mark.filterwarnings(
+        "ignore:invalid value encountered in scalar divide:RuntimeWarning:sklearn.metrics._classification"
+    ),
+]
 
 
 def test_bootstrap_kappa_determinism_and_constant_guard() -> None:

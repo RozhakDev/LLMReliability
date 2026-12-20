@@ -43,8 +43,31 @@ def test_validate_dataset_schema_rejects_blank_text(
     make_eval_df: Callable[[int], pd.DataFrame],
     qwen3_config: ExperimentConfig,
     test_logger: logging.Logger,
+    caplog: pytest.LogCaptureFixture,
     text_col: str,
 ) -> None:
     df = make_eval_df(3)
-    df.loc[0, text_col] = "   "
-    assert validate_dataset_schema(df, test_logger, dataset_config=qwen3_config.dataset) is False
+    df.loc[0, text_col] = "   \t\n"
+    with caplog.at_level(logging.ERROR, logger=test_logger.name):
+        assert validate_dataset_schema(df, test_logger, dataset_config=qwen3_config.dataset) is False
+    assert f"schema_invalid | reason=empty_text | col={text_col}" in caplog.text
+
+
+def test_validate_dataset_schema_accepts_empty_df_and_custom_columns(
+    qwen3_config: ExperimentConfig,
+    test_logger: logging.Logger,
+) -> None:
+    empty_df = pd.DataFrame(columns=list(qwen3_config.dataset.required_columns))
+    assert validate_dataset_schema(empty_df, test_logger, dataset_config=qwen3_config.dataset) is True
+
+    custom_df = pd.DataFrame([{"id": 1, "prompt": "Halo"}])
+    assert (
+        validate_dataset_schema(
+            custom_df,
+            test_logger,
+            dataset_config=qwen3_config.dataset,
+            required_columns=("id", "prompt"),
+            text_columns=("prompt",),
+        )
+        is True
+    )

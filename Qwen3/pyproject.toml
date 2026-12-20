@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
 markers = [
@@ -7,6 +7,8 @@ markers = [
     "integration: end-to-end multi-component tests",
     "transformers: tests requiring Hugging Face transformers runtime",
     "statsmodels: tests requiring statsmodels runtime",
+    "metamorphic: property-based and oracle invariant tests for LLM-as-a-Judge metrics",
+    "golden: read-only regression tests comparing evaluation outputs against frozen thesis artifacts",
 ]
 
 [tool.ruff]

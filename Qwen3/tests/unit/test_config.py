@@ -2,9 +2,9 @@ import logging
 import os
 from pathlib import Path
 
+import pytest
 from dotenv import dotenv_values
 from pydantic import ValidationError
-import pytest
 
 from qwen3_eval.config import (
     ExperimentConfig,
@@ -16,6 +16,7 @@ from qwen3_eval.config import (
     load_model_spec,
 )
 from qwen3_eval.config.io_utils import load_yaml_mapping
+from qwen3_eval.config.settings import get_package_project_dir
 
 pytestmark = pytest.mark.unit
 
@@ -124,8 +125,15 @@ def test_experiment_paths_creates_base_dirs_and_direct_results_dir(qwen3_paths: 
 
 
 def test_configure_hf_cache_env_sets_xet_guards(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("HF_HUB_DISABLE_XET", raising=False)
-    monkeypatch.delenv("HF_XET_CACHE", raising=False)
+    for env_key in (
+        "HF_HOME",
+        "HF_HUB_CACHE",
+        "HF_DATASETS_CACHE",
+        "HF_XET_CACHE",
+        "HF_HUB_DISABLE_XET",
+        "HF_HUB_DISABLE_PROGRESS_BARS",
+    ):
+        monkeypatch.delenv(env_key, raising=False)
     cache_dir = tmp_path / "models_cache"
 
     configure_hf_cache_env(cache_dir, disable_progress_bars=True)
@@ -135,6 +143,8 @@ def test_configure_hf_cache_env_sets_xet_guards(tmp_path: Path, monkeypatch: pyt
     assert os.environ["HF_DATASETS_CACHE"] == str(cache_dir / "datasets")
     assert os.environ["HF_XET_CACHE"] == str(cache_dir / "xet")
     assert os.environ["HF_HUB_DISABLE_XET"] == "1"
+    assert os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] == "1"
+    assert get_package_project_dir().name == "Qwen3"
 
 
 def test_pipeline_script_validates_stage_and_max_tasks(project_dir: Path) -> None:

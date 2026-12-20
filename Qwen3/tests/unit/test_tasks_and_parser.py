@@ -110,6 +110,39 @@ def test_load_and_parse_results_rejects_empty_file(tmp_path: Path, test_logger: 
     with pytest.raises(ValueError, match="No valid JSONL records"):
         load_and_parse_results(empty_file, logger=test_logger)
 
+    with pytest.raises(FileNotFoundError, match="Inference output file not found"):
+        load_and_parse_results(tmp_path / "missing.jsonl", logger=test_logger)
+
+
+def test_load_and_parse_results_skips_rewrite_when_gt_matches_and_dedups_keep_last(
+    tmp_path: Path,
+    make_eval_df: Callable[[int], pd.DataFrame],
+    test_logger: logging.Logger,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    df_eval = make_eval_df(1)
+    out_file = tmp_path / "aligned.jsonl"
+    first_rec = {
+        "sample_id": 100,
+        "domain": "SHP-AskEngineers",
+        "prompt_id": "P1",
+        "position": "AB",
+        "human_preference": "A",
+        "raw_output": "A",
+    }
+    second_rec = {**first_rec, "raw_output": "B"}
+    out_file.write_text(json.dumps(first_rec) + "\n" + json.dumps(second_rec) + "\n", encoding="utf-8")
+    before_bytes = out_file.read_bytes()
+
+    with caplog.at_level(logging.INFO, logger=test_logger.name):
+        df_all, df_valid, invalid_count = load_and_parse_results(out_file, logger=test_logger, df_eval=df_eval)
+
+    assert out_file.read_bytes() == before_bytes
+    assert "gt_reconciled" not in caplog.text
+    assert invalid_count == 0
+    assert len(df_all) == 1
+    assert df_valid["parsed_decision"].iloc[0] == "B"
+
 
 @pytest.mark.parametrize(
     ("position", "expected_pair", "expected_human"),
