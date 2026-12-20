@@ -10,9 +10,9 @@ Pada bab ini dipaparkan metode penelitian yang digunakan untuk menganalisis reli
 % ------------------------------------------------------------------------------
 \section{Subjek dan Objek Penelitian}
 
-Subjek dalam penelitian ini adalah model terbuka (\textit{open-weight}) \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} \cite{yangQwen3TechnicalReport2025} yang digunakan sebagai penilai otomatis berpasangan (\textit{pairwise LLM-as-a-Judge}). Model ini merupakan model \textit{dense} berukuran 32 miliar parameter yang dilatih pada 36 triliun token lintas 119 bahasa dan dialek termasuk Bahasa Indonesia, serta dijalankan dalam mode \textit{non-thinking} dengan presisi 16-bit (\texttt{bfloat16}) \cite{yangQwen3TechnicalReport2025}. Evaluasi dilakukan sepenuhnya berbasis inferensi (\textit{inference-based evaluation}) tanpa pelatihan ulang atau \textit{fine-tuning} \cite{guSurveyLLMasaJudge2025}. Penggunaan satu model penilai tunggal ditetapkan agar pengaruh perubahan posisi jawaban dan variasi \textit{prompt} dapat diamati secara terpisah tanpa tercampur dengan perbedaan karakteristik antarmodel.
+Subjek dalam penelitian ini adalah model \textit{open-weight} \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} \cite{yangQwen3TechnicalReport2025} yang digunakan sebagai \textit{pairwise LLM-as-a-Judge}. Model ini merupakan model \textit{dense} berukuran 32 miliar parameter yang dilatih pada 36 triliun token lintas 119 bahasa dan dialek termasuk Bahasa Indonesia, serta dijalankan dalam mode \textit{non-thinking} dengan presisi 16-bit (\texttt{bfloat16}) \cite{yangQwen3TechnicalReport2025}. Evaluasi dilakukan sepenuhnya berbasis inferensi tanpa pelatihan ulang atau \textit{fine-tuning} \cite{guSurveyLLMasaJudge2025}. Penggunaan satu model penilai tunggal ditetapkan agar pengaruh perubahan posisi jawaban dan variasi \textit{prompt} dapat diamati secara terpisah tanpa tercampur dengan perbedaan karakteristik antarmodel.
 
-Objek dalam penelitian ini adalah tingkat reliabilitas keputusan evaluasi berpasangan dari \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} pada pasangan respons berbahasa Indonesia. Pengamatan terhadap objek tersebut difokuskan pada tingkat kesepakatan keputusan model terhadap label acuan preferensi manusia (\textit{reference human preference}), konsistensi serta kecenderungan arah keputusan ketika posisi jawaban ditukar antara urutan standar (A--B) dan urutan terbalik (B--A), serta konsistensi keputusan ketika menggunakan tiga variasi \textit{prompt} berbahasa Indonesia (P1, P2, dan P3).
+Objek dalam penelitian ini adalah tingkat reliabilitas keputusan evaluasi berpasangan dari \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} pada pasangan respons berbahasa Indonesia. Pengamatan terhadap objek tersebut difokuskan pada tingkat kesepakatan keputusan model terhadap \textit{reference human preference}, konsistensi serta kecenderungan arah keputusan ketika posisi jawaban ditukar antara urutan standar A--B dan urutan terbalik B--A, serta konsistensi keputusan ketika menggunakan tiga variasi \textit{prompt} berbahasa Indonesia (P1, P2, dan P3).
 
 % ------------------------------------------------------------------------------
 % 3.2 Alat dan Bahan Penelitian
@@ -23,27 +23,39 @@ Bagian ini menguraikan alat penelitian dan bahan penelitian yang digunakan dalam
 
 \subsection{Alat Penelitian}
 
-Alat penelitian mencakup perangkat keras komputasi untuk menjalankan inferensi model bahasa besar dan pengolahan data, perangkat lunak beserta pustaka pemrograman yang mendukung pengujian serta analisis statistik, variabel penelitian, dan persamaan evaluasi. Rincian perangkat keras dan perangkat lunak yang digunakan disajikan pada Tabel~\ref{tab:alat_penelitian}.
+Alat penelitian yang digunakan meliputi perangkat keras untuk inferensi LLM dan pengolahan data, perangkat lunak beserta pustaka pemrograman untuk pengujian dan analisis statistik, variabel penelitian, serta persamaan evaluasi. Rincian perangkat keras dan perangkat lunak tersebut disajikan pada Tabel~\ref{tab:alat_penelitian}.
 
-\begin{table}[H]
-  \centering
-  {\footnotesize\linespread{1.0}\selectfont
-  \let\normalsize\footnotesize
-  \setlength{\abovecaptionskip}{0pt}
-  \setlength{\belowcaptionskip}{\baselineskip}
-  \caption{Spesifikasi perangkat keras dan perangkat lunak penelitian}
-  \label{tab:alat_penelitian}
-  }
-  {\small
-  \linespread{1.00}\selectfont
-  \renewcommand{\arraystretch}{1.04}
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabular}{|>{\raggedright\arraybackslash}p{2.55cm}|>{\raggedright\arraybackslash}p{3.15cm}|>{\raggedright\arraybackslash}p{6.95cm}|}
-    \hline
-    \multicolumn{1}{|>{\centering\arraybackslash}p{2.55cm}|}{\textbf{Kategori}} &
-    \multicolumn{1}{>{\centering\arraybackslash}p{3.15cm}|}{\textbf{Komponen}} &
-    \multicolumn{1}{>{\centering\arraybackslash}p{6.95cm}|}{\textbf{Spesifikasi dan Kegunaan}} \\
-    \hline
+{\footnotesize
+\linespread{1.00}\selectfont
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{5pt}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\LTpre}{12pt}
+\setlength{\LTpost}{12pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{2.55cm}|>{\raggedright\arraybackslash}p{3.15cm}|>{\raggedright\arraybackslash}p{6.95cm}|}
+\caption{Spesifikasi perangkat keras dan perangkat lunak penelitian}\label{tab:alat_penelitian}\\
+\hline
+\multicolumn{1}{|>{\centering\arraybackslash}p{2.55cm}|}{\textbf{Kategori}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{3.15cm}|}{\textbf{Komponen}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{6.95cm}|}{\textbf{Spesifikasi dan Kegunaan}} \\
+\hline
+\endfirsthead
+
+\multicolumn{3}{r}{\textit{(Lanjutan Tabel~\ref{tab:alat_penelitian})}} \\
+\hline
+\multicolumn{1}{|>{\centering\arraybackslash}p{2.55cm}|}{\textbf{Kategori}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{3.15cm}|}{\textbf{Komponen}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{6.95cm}|}{\textbf{Spesifikasi dan Kegunaan}} \\
+\hline
+\endhead
+
+\hline
+\multicolumn{3}{r}{\textit{(Bersambung ke halaman berikutnya)}} \\
+\endfoot
+
+\hline
+\endlastfoot
+
     Komputasi Awan (\textit{Remote Runtime}) & Google Colab Pro & Lingkungan komputasi awan berbasis Linux dengan GPU NVIDIA~A100-SXM4-80GB (VRAM 80~GB) dan penyimpanan lokal sementara untuk menyimpan \textit{cache} bobot model serta menjalankan inferensi. \\
     \hline
     Penyimpanan Awan & Google Drive & Media penyimpanan berkapasitas 5~TB untuk menyimpan data pengujian, berkas \textit{checkpoint} inferensi, dan hasil evaluasi. \\
@@ -54,7 +66,7 @@ Alat penelitian mencakup perangkat keras komputasi untuk menjalankan inferensi m
     \hline
     IDE, Dokumen, dan Referensi & VS Code, Jupyter Notebook, \LaTeX{}, Zotero & Penulisan kode dan eksekusi Jupyter Notebook pada VS Code yang dihubungkan ke \textit{runtime} Google Colab, penyusunan laporan \LaTeX{} (\textit{pdflatex} dan \textit{biber}), serta pengelolaan daftar pustaka melalui Zotero. \\
     \hline
-    Sistem Kontrol Versi & Git \& GitHub & Pencatatan riwayat perubahan (\textit{version control}) dan penyimpanan repositori kode beserta dokumen laporan Tugas Akhir. \\
+    Sistem Kontrol Versi & Git \& GitHub & Pencatatan riwayat perubahan dan penyimpanan repositori kode beserta dokumen laporan Tugas Akhir. \\
     \hline
     Bahasa Pemrograman & Python~3 & Bahasa pemrograman pada Jupyter Notebook untuk pengolahan data, eksekusi pengujian model, perhitungan metrik evaluasi, dan pengujian statistik. \\
     \hline
@@ -62,64 +74,72 @@ Alat penelitian mencakup perangkat keras komputasi untuk menjalankan inferensi m
     \hline
     Pustaka Pengolahan Data & Datasets ($\ge$2.18.0), Pandas ($\ge$2.1.0), NumPy ($\ge$1.26.0), PyArrow ($\ge$14.0.0) & Pengunduhan dataset IndoPref, penyaringan dan pengambilan sampel data, serta pengolahan tabel hasil pengujian. \\
     \hline
-    Pustaka Evaluasi dan Visualisasi & Scikit-learn ($\ge$1.4.0), Statsmodels ($\ge$0.14.0), Matplotlib ($\ge$3.8.0), Seaborn ($\ge$0.13.0) & Perhitungan metrik evaluasi (termasuk Cohen's kappa), pengujian statistik McNemar, serta pembuatan grafik hasil pengujian. \\
-    \hline
-  \end{tabular}\par
-  }
-\end{table}
+    Pustaka Evaluasi dan Visualisasi & Scikit-learn ($\ge$1.4.0), Statsmodels ($\ge$0.14.0), Matplotlib ($\ge$3.8.0), Seaborn ($\ge$0.13.0) & Perhitungan metrik evaluasi termasuk Cohen's kappa, pengujian statistik McNemar, serta pembuatan grafik hasil pengujian. \\
+\end{longtable}
+}
 
 Berdasarkan Tabel~\ref{tab:alat_penelitian}, penulisan kode pengujian pada Jupyter Notebook serta penyusunan laporan \LaTeX{} dilakukan menggunakan Visual Studio Code pada laptop dengan dukungan terminal WSL (Kali Linux), Windows PowerShell, dan manajemen referensi Zotero, sedangkan pencatatan versi kode serta dokumen dilakukan melalui Git dan GitHub. Untuk kebutuhan komputasi model, Jupyter Notebook pada VS Code dihubungkan secara \textit{remote} ke \textit{runtime} Google Colab Pro sehingga GPU NVIDIA~A100-SXM4-80GB dan penyimpanan lokal \textit{runtime} digunakan khusus untuk menyimpan \textit{cache} bobot model serta menjalankan inferensi, sementara Google Drive 5~TB digunakan untuk menyimpan data pengujian dan berkas hasil evaluasi.
 
 Selain perangkat komputasi, alat penelitian mencakup penetapan variabel bebas, variabel terikat, dan variabel kontrol sebagai kerangka pengujian eksperimental yang definisi operasionalnya dirangkum pada Tabel~\ref{tab:variabel_penelitian}.
 
-\begin{table}[H]
-  \centering
-  {\footnotesize\linespread{1.0}\selectfont
-  \let\normalsize\footnotesize
-  \setlength{\abovecaptionskip}{0pt}
-  \setlength{\belowcaptionskip}{\baselineskip}
-  \caption{Variabel bebas, variabel terikat, dan variabel kontrol penelitian}
-  \label{tab:variabel_penelitian}
-  }
-  {\small
-  \linespread{1.00}\selectfont
-  \renewcommand{\arraystretch}{1.06}
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabular}{|>{\raggedright\arraybackslash}p{2.15cm}|>{\raggedright\arraybackslash}p{3.15cm}|>{\raggedright\arraybackslash}p{7.55cm}|}
-    \hline
-    \multicolumn{1}{|>{\centering\arraybackslash}p{2.15cm}|}{\textbf{Jenis Variabel}} &
-    \multicolumn{1}{>{\centering\arraybackslash}p{3.15cm}|}{\textbf{Nama Variabel}} &
-    \multicolumn{1}{>{\centering\arraybackslash}p{7.55cm}|}{\textbf{Definisi Operasional}} \\
-    \hline
-    Variabel Bebas & Posisi Jawaban & Dua urutan penempatan jawaban di dalam \textit{prompt}, yaitu urutan standar A--B (jawaban pertama di posisi A, jawaban kedua di posisi B) dan urutan terbalik B--A (jawaban kedua di posisi A, jawaban pertama di posisi B). \\
+{\footnotesize
+\linespread{1.00}\selectfont
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{5pt}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\LTpre}{12pt}
+\setlength{\LTpost}{12pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{2.15cm}|>{\raggedright\arraybackslash}p{3.15cm}|>{\raggedright\arraybackslash}p{7.40cm}|}
+\caption{Variabel bebas, variabel terikat, dan variabel kontrol penelitian}\label{tab:variabel_penelitian}\\
+\hline
+\multicolumn{1}{|>{\centering\arraybackslash}p{2.15cm}|}{\textbf{Jenis Variabel}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{3.15cm}|}{\textbf{Nama Variabel}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{7.40cm}|}{\textbf{Definisi Operasional}} \\
+\hline
+\endfirsthead
+
+\multicolumn{3}{r}{\textit{(Lanjutan Tabel~\ref{tab:variabel_penelitian})}} \\
+\hline
+\multicolumn{1}{|>{\centering\arraybackslash}p{2.15cm}|}{\textbf{Jenis Variabel}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{3.15cm}|}{\textbf{Nama Variabel}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{7.40cm}|}{\textbf{Definisi Operasional}} \\
+\hline
+\endhead
+
+\hline
+\multicolumn{3}{r}{\textit{(Bersambung ke halaman berikutnya)}} \\
+\endfoot
+
+\hline
+\endlastfoot
+
+    Variabel Bebas & Posisi Jawaban & Dua urutan penempatan jawaban di dalam \textit{prompt}, yaitu urutan standar A--B dengan jawaban pertama di posisi A dan jawaban kedua di posisi B, serta urutan terbalik B--A dengan jawaban kedua di posisi A dan jawaban pertama di posisi B. \\*
     \cline{2-3}
-     & Variasi \textit{Prompt} & Tiga variasi \textit{prompt} berbahasa Indonesia untuk memilih jawaban yang lebih baik (\texttt{A} atau \texttt{B}) yang dibedakan berdasarkan kriteria dan strategi penilaian, yaitu penilaian menyeluruh sebagai \textit{baseline} (P1), penilaian dengan tiga kriteria (P2), dan penilaian dengan aturan anti-bias (P3). \\
+     & Variasi \textit{Prompt} & Tiga variasi \textit{prompt} berbahasa Indonesia untuk memilih jawaban yang lebih baik antara \texttt{A} dan \texttt{B} yang dibedakan berdasarkan kriteria dan strategi penilaian, yaitu penilaian menyeluruh sebagai \textit{baseline} (P1), penilaian dengan tiga kriteria (P2), dan penilaian dengan aturan anti-bias (P3). \\
     \hline
-    Variabel Terikat & Kesepakatan terhadap \textit{Human Preference} & Tingkat kecocokan keputusan model terhadap label preferensi manusia yang diukur menggunakan \textit{Accuracy} dan koefisien Cohen's kappa ($\kappa$). \\
+    Variabel Terikat & Kesepakatan terhadap \textit{Human Preference} & Tingkat kecocokan keputusan model terhadap label preferensi manusia yang diukur menggunakan \textit{Accuracy} dan koefisien Cohen's kappa ($\kappa$). \\*
     \cline{2-3}
-     & Konsistensi Posisi Jawaban & Konsistensi dan arah kecenderungan keputusan model saat urutan jawaban ditukar (A--B dan B--A), yang diukur menggunakan \textit{Position Consistency}, \textit{Preference Flip Rate}, dan \textit{First-Position Preference Rate}. \\
+     & Konsistensi Posisi Jawaban & Konsistensi dan arah kecenderungan keputusan model saat urutan jawaban ditukar (A--B dan B--A), yang diukur menggunakan \textit{Position Consistency}, \textit{Preference Flip Rate}, dan \textit{First-Position Preference Rate}. \\*
     \cline{2-3}
      & Konsistensi Variasi \textit{Prompt} & Konsistensi keputusan model antarvariasi \textit{prompt} (P1, P2, dan P3) pada urutan posisi yang sama, yang diukur menggunakan \textit{Prompt Consistency} dan \textit{Prompt Flip Rate}. \\
     \hline
-    Variabel Kontrol & Konfigurasi Model & Model tunggal \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} \cite{yangQwen3TechnicalReport2025} yang dijalankan dengan tipe data 16-bit (\texttt{torch.bfloat16}) pada GPU tanpa perubahan parameter selama pengujian. \\
+    Variabel Kontrol & Konfigurasi Model & Model tunggal \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} \cite{yangQwen3TechnicalReport2025} yang dijalankan dengan tipe data 16-bit (\texttt{torch.bfloat16}) pada GPU tanpa perubahan parameter selama pengujian. \\*
     \cline{2-3}
-     & Struktur Pesan dan Dekoding & Pesan sistem (\textit{system prompt}) serta struktur \textit{chat template} Qwen3 dalam mode \textit{non-thinking} (\texttt{enable\_thinking=False}) yang sama pada seluruh pengujian, dekoding \textit{greedy} (\texttt{do\_sample=False}), dan batas maksimum 10 token keluaran baru. \\
+     & Struktur Pesan dan Dekoding & Pesan sistem (\textit{system prompt}) serta struktur \textit{chat template} Qwen3 dalam mode \textit{non-thinking} (\texttt{enable\_thinking=False}) yang sama pada seluruh pengujian, dekoding \textit{greedy} (\texttt{do\_sample=False}), dan batas maksimum 10 token keluaran baru. \\*
     \cline{2-3}
      & Data Pengujian & 519 sampel pasangan jawaban unik dari dataset IndoPref yang digunakan pada seluruh kondisi pengujian. \\
-    \hline
-  \end{tabular}\par
-  }
-\end{table}
+\end{longtable}
+}
 
-Berdasarkan Tabel~\ref{tab:variabel_penelitian}, pengujian dijalankan pada enam kombinasi kondisi ($3 \text{ variasi \textit{prompt}} \times 2 \text{ urutan posisi}$), sedangkan analisis terhadap pengaruh posisi jawaban dan variasi \textit{prompt} dilakukan secara terpisah. Penggunaan model \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} (\texttt{torch.bfloat16}), struktur \textit{chat template}, dan 519 sampel uji yang sama di seluruh skenario menjaga agar kondisi pengujian tidak berubah, sementara dekoding \textit{greedy} tanpa \textit{sampling} acak (\texttt{do\_sample=False}) digunakan untuk menghilangkan variasi keluaran antar-inferensi (\textit{decoding noise}) \cite{shiJudgingJudgesSystematic}\cite{normanReliabilityValiditySystematic2026}. Dengan pengaturan variabel kontrol tersebut, pengaruh posisi jawaban diuji dengan membandingkan hasil antara urutan A--B dan B--A pada masing-masing variasi \textit{prompt}, sedangkan pengaruh variasi \textit{prompt} diuji dengan membandingkan hasil antara P1, P2, dan P3.
+Berdasarkan Tabel~\ref{tab:variabel_penelitian}, pengujian dijalankan pada enam kombinasi kondisi ($3 \text{ variasi \textit{prompt}} \times 2 \text{ urutan posisi}$), sedangkan analisis terhadap pengaruh posisi jawaban dan variasi \textit{prompt} dilakukan secara terpisah. Penggunaan model \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} (\texttt{torch.bfloat16}), struktur \textit{chat template}, dan 519 sampel uji yang sama di seluruh skenario menjaga agar kondisi pengujian tidak berubah, sementara dekoding \textit{greedy} tanpa \textit{sampling} acak (\texttt{do\_sample=False}) digunakan untuk menghilangkan \textit{decoding noise} antar-inferensi \cite{shiJudgingJudgesSystematic}\cite{normanReliabilityValiditySystematic2026}. Dengan pengaturan variabel kontrol tersebut, pengaruh posisi jawaban diuji dengan membandingkan hasil antara urutan A--B dan B--A pada masing-masing variasi \textit{prompt}, sedangkan pengaruh variasi \textit{prompt} diuji dengan membandingkan hasil antara P1, P2, dan P3.
 
-Perhitungan ketujuh metrik pada variabel terikat serta pengujian statistik dalam penelitian ini mengacu pada Persamaan~(\ref{eq:accuracy}) sampai dengan Persamaan~(\ref{eq:prompt_flip_rate}) pada Subbab~2.2. Seluruh persamaan tersebut diterapkan pada keputusan biner yang valid (\texttt{A} atau \texttt{B}), sedangkan keluaran yang tidak memuat pilihan valid dipisahkan dan dicatat proporsinya melalui \textit{invalid rate} \cite{raoAgreementMetricsLLMasJudge2026}. Metrik kesepakatan terhadap preferensi manusia (\textit{accuracy} dan Cohen's $\kappa$) dihitung baik pada kondisi acuan satu urutan (P1 urutan A--B) maupun pada gabungan dua urutan (A--B dan B--A) untuk setiap variasi \textit{prompt} (P1, P2, dan P3), disertai rincian tingkat \textit{accuracy} pada sepuluh domain topik. Tingkat kesepakatan Cohen's $\kappa$ dikelompokkan berdasarkan skala interpretasi Landis dan Koch~\cite{landisMeasurement1977} menjadi \textit{poor} ($<0{,}00$), \textit{slight} (0,00--0,20), \textit{fair} (0,21--0,40), \textit{moderate} atau sedang (0,41--0,60), \textit{substantial} (0,61--0,80), dan \textit{almost perfect} (0,81--1,00). Selisih antara persentase \textit{accuracy} dan $100\kappa$ dalam poin persentase dicatat sebagai \textit{kappa deflation} untuk mengukur penurunan nilai kesepakatan setelah memperhitungkan peluang kesepakatan acak.
+Perhitungan ketujuh metrik pada variabel terikat serta pengujian statistik dalam penelitian ini mengacu pada Persamaan~(\ref{eq:accuracy}) sampai dengan Persamaan~(\ref{eq:prompt_flip_rate}) pada Subbab~2.2. Seluruh persamaan tersebut diterapkan pada keputusan biner valid \texttt{A} atau \texttt{B}, sedangkan keluaran yang tidak memuat pilihan valid dipisahkan dan dicatat proporsinya melalui \textit{invalid rate} \cite{raoAgreementMetricsLLMasJudge2026}. Metrik kesepakatan terhadap preferensi manusia, yaitu \textit{accuracy} dan Cohen's $\kappa$, dihitung baik pada kondisi acuan satu urutan (P1 urutan A--B) maupun pada gabungan dua urutan (A--B dan B--A) untuk setiap variasi \textit{prompt} (P1, P2, dan P3), disertai rincian tingkat \textit{accuracy} pada sepuluh domain topik. Tingkat kesepakatan Cohen's $\kappa$ dikelompokkan berdasarkan skala interpretasi Landis dan Koch~\cite{landisMeasurement1977} menjadi \textit{poor} ($<0{,}00$), \textit{slight} (0,00--0,20), \textit{fair} (0,21--0,40), \textit{moderate} atau sedang (0,41--0,60), \textit{substantial} (0,61--0,80), dan \textit{almost perfect} (0,81--1,00). Selisih antara persentase \textit{accuracy} dan $100\kappa$ dalam poin persentase dicatat sebagai \textit{kappa deflation} untuk mengukur penurunan nilai kesepakatan setelah memperhitungkan peluang kesepakatan acak.
 
-Pada pengujian posisi jawaban antara urutan A--B dan B--A, konsistensi serta arah kecenderungan posisi diukur menggunakan \textit{position consistency}, \textit{preference flip rate}, dan \textit{first-position preference rate} pada Persamaan~(\ref{eq:position_consistency}) sampai dengan Persamaan~(\ref{eq:first_pos_rate}), disertai uji McNemar dengan koreksi kontinuitas pada Persamaan~(\ref{eq:mcnemar_cc}) menggunakan batas keputusan $\alpha = 0{,}05$. Apabila nilai $p < 0{,}05$ (atau $\chi^2 \ge 3{,}841$), perubahan keputusan ke posisi pertama dan ke posisi kedua tidak seimbang ($p_b \neq p_c$), yang menandakan adanya kecenderungan arah posisi antara urutan A--B dan B--A yang bukan terjadi secara kebetulan. Sementara itu, untuk membandingkan hasil antarvariasi \textit{prompt} P1, P2, dan P3 pada urutan posisi yang sama (A--B), perubahan keputusan model diukur terlebih dahulu pada ketiga \textit{prompt} sekaligus ($\text{P1} = \text{P2} = \text{P3}$) melalui \textit{prompt consistency} pada Persamaan~(\ref{eq:prompt_consistency}), lalu dibandingkan secara berpasangan pada kombinasi $(\text{P1},\text{P2})$, $(\text{P1},\text{P3})$, dan $(\text{P2},\text{P3})$ melalui \textit{prompt flip rate} pada Persamaan~(\ref{eq:prompt_flip_rate}). Selanjutnya, metrik kesepakatan serta konsistensi keputusan antarvariasi \textit{prompt} dan urutan posisi dilengkapi dengan \textit{confidence interval} 95\%. Interval Cohen's $\kappa$ dihitung menggunakan metode \textit{non-parametric percentile bootstrap} sebanyak 500 iterasi pengambilan sampel ulang dengan pengembalian (\textit{resampling with replacement}) pada persentil ke-2,5 dan ke-97,5 \cite{raoAgreementMetricsLLMasJudge2026}. Untuk \textit{accuracy}, \textit{position consistency}, \textit{preference flip rate}, \textit{prompt consistency}, dan \textit{prompt flip rate}, interval dihitung dengan rumus proporsi standar $\pm 1{,}96\sqrt{\hat{p}(1-\hat{p})/n}$, dengan $\hat{p}$ menyatakan nilai proporsi metrik dan $n$ menyatakan jumlah pengamatan atau pasangan valid. Perbandingan \textit{confidence interval} 95\% pada metrik kesepakatan dan \textit{position consistency} digunakan untuk melihat apakah rentang estimasi P1, P2, dan P3 saling terpisah atau masih beririsan.
+Pada pengujian posisi jawaban antara urutan A--B dan B--A, konsistensi serta arah kecenderungan posisi diukur menggunakan \textit{position consistency}, \textit{preference flip rate}, dan \textit{first-position preference rate} pada Persamaan~(\ref{eq:position_consistency}) sampai dengan Persamaan~(\ref{eq:first_pos_rate}), disertai uji McNemar dengan koreksi kontinuitas pada Persamaan~(\ref{eq:mcnemar_cc}) menggunakan batas keputusan $\alpha = 0{,}05$. Apabila nilai $p < 0{,}05$ (atau $\chi^2 \ge 3{,}841$), perubahan keputusan ke posisi pertama dan ke posisi kedua tidak seimbang ($p_b \neq p_c$), yang menandakan adanya kecenderungan arah posisi antara urutan A--B dan B--A yang tidak terjadi secara kebetulan. Sementara itu, untuk membandingkan hasil antarvariasi \textit{prompt} P1, P2, dan P3 pada urutan posisi tetap A--B, perubahan keputusan model diukur terlebih dahulu pada ketiga \textit{prompt} sekaligus ($\text{P1} = \text{P2} = \text{P3}$) melalui \textit{prompt consistency} pada Persamaan~(\ref{eq:prompt_consistency}), lalu dibandingkan secara berpasangan pada kombinasi $(\text{P1},\text{P2})$, $(\text{P1},\text{P3})$, dan $(\text{P2},\text{P3})$ melalui \textit{prompt flip rate} pada Persamaan~(\ref{eq:prompt_flip_rate}). Selanjutnya, metrik kesepakatan serta konsistensi keputusan antarvariasi \textit{prompt} dan urutan posisi dilengkapi dengan \textit{confidence interval} 95\%. Interval Cohen's $\kappa$ dihitung menggunakan metode \textit{non-parametric percentile bootstrap} sebanyak 500 iterasi pengambilan sampel ulang dengan pengembalian (\textit{resampling with replacement}) pada persentil ke-2,5 dan ke-97,5 \cite{raoAgreementMetricsLLMasJudge2026}. Untuk \textit{accuracy}, \textit{position consistency}, \textit{preference flip rate}, \textit{prompt consistency}, dan \textit{prompt flip rate}, interval dihitung dengan rumus proporsi standar $\pm 1{,}96\sqrt{\hat{p}(1-\hat{p})/n}$, dengan $\hat{p}$ menyatakan nilai proporsi metrik dan $n$ menyatakan jumlah pengamatan atau pasangan valid. Perbandingan \textit{confidence interval} 95\% pada metrik kesepakatan dan \textit{position consistency} digunakan untuk melihat apakah rentang estimasi P1, P2, dan P3 saling terpisah atau masih beririsan.
 
 \subsection{Bahan Penelitian}
 
-Bahan penelitian yang digunakan adalah data sekunder dari dataset terbuka IndoPref (\textit{A Multi-Domain Pairwise Preference Dataset for Indonesian}) yang dikembangkan oleh Wiyono dkk.\ \cite{wiyonoIndoPrefMultiDomainPairwise2025} di bawah lisensi CC~BY~4.0 pada repositori Hugging Face (\texttt{davidanugraha/IndoPref}). Dataset ini memuat 4.099 perbandingan preferensi berpasangan yang disusun dari 522 instruksi berbahasa Indonesia dan dinilai langsung oleh anotator berbahasa Indonesia lintas 10 domain topik atas respons lima model bahasa \textit{instruction-tuned}, dengan tingkat kesepakatan antar-anotator Krippendorff's $\alpha = 0{,}891$ \cite{wiyonoIndoPrefMultiDomainPairwise2025}. Sesuai batasan penelitian, label preferensi manusia pada IndoPref digunakan langsung sebagai \textit{reference human preference} tanpa proses anotasi baru.
+Bahan penelitian yang digunakan adalah data sekunder dari dataset terbuka IndoPref (\textit{A Multi-Domain Pairwise Preference Dataset for Indonesian}) yang dikembangkan oleh Wiyono dkk.\ \cite{wiyonoIndoPrefMultiDomainPairwise2025} di bawah lisensi CC~BY~4.0 pada repositori Hugging Face \texttt{davidanugraha/IndoPref}. Dataset ini memuat 4.099 perbandingan preferensi berpasangan yang disusun dari 522 instruksi berbahasa Indonesia dan dinilai langsung oleh anotator berbahasa Indonesia lintas 10 domain topik atas respons lima model bahasa \textit{instruction-tuned}, dengan tingkat kesepakatan antar-anotator Krippendorff's $\alpha = 0{,}891$ \cite{wiyonoIndoPrefMultiDomainPairwise2025}. Sesuai batasan penelitian, label preferensi manusia pada IndoPref digunakan langsung sebagai \textit{reference human preference} tanpa proses anotasi baru.
 
 Setiap sampel data pada dataset IndoPref yang digunakan sebagai bahan penelitian mencakup enam atribut utama sebagaimana dicontohkan pada Tabel~\ref{tab:contoh_sampel_indopref}.
 
@@ -158,7 +178,7 @@ Setiap sampel data pada dataset IndoPref yang digunakan sebagai bahan penelitian
   }
 \end{table}
 
-Pada contoh sampel \texttt{original\_id} \texttt{147} di Tabel~\ref{tab:contoh_sampel_indopref}, nilai \texttt{Assistant B} pada atribut \texttt{actual\_score} menunjukkan bahwa anotator manusia memilih \texttt{response\_2} sebagai jawaban yang lebih baik dibandingkan \texttt{response\_1}, sedangkan nilai \texttt{Assistant A} menunjukkan \texttt{response\_1} lebih baik. Di dalam 4.099 baris perbandingan berpasangan pada dataset tersebut, terdapat 519 kode instruksi unik (\texttt{original\_id}) lintas 10 domain topik karena satu instruksi yang sama dipasangkan berulang kali untuk berbagai kombinasi model penjawab. Penelitian ini menggunakan satu pasangan respons untuk setiap kode instruksi asal sehingga bahan data pengujian berjumlah 519 sampel unik dengan sebaran per domain topik sebagaimana disajikan pada Tabel~\ref{tab:distribusi_domain_indopref}.
+Pada contoh sampel \texttt{original\_id} \texttt{147} di Tabel~\ref{tab:contoh_sampel_indopref}, nilai \texttt{Assistant B} pada atribut \texttt{actual\_score} menunjukkan bahwa anotator manusia memilih \texttt{response\_2} sebagai jawaban yang lebih baik dibandingkan \texttt{response\_1}, sedangkan nilai \texttt{Assistant A} menunjukkan \texttt{response\_1} lebih baik. Di dalam 4.099 baris perbandingan berpasangan pada dataset tersebut, terdapat 519 kode instruksi unik \texttt{original\_id} lintas 10 domain topik karena satu instruksi yang sama dipasangkan berulang kali untuk berbagai kombinasi model penjawab. Penelitian ini menggunakan satu pasangan respons untuk setiap kode instruksi asal sehingga bahan data pengujian berjumlah 519 sampel unik dengan sebaran per domain topik sebagaimana disajikan pada Tabel~\ref{tab:distribusi_domain_indopref}.
 
 \begin{table}[H]
   \centering
@@ -206,7 +226,7 @@ Pada contoh sampel \texttt{original\_id} \texttt{147} di Tabel~\ref{tab:contoh_s
   }
 \end{table}
 
-Berdasarkan Tabel~\ref{tab:distribusi_domain_indopref}, ke-519 sampel bahan pengujian tersebar di sepuluh domain topik dengan jumlah sampel berkisar antara 45 sampel pada \textit{Creative Writing} (8,67\%) hingga 70 sampel pada \textit{Brainstorming} (13,49\%), dengan selisih 0,02\% akibat pembulatan dua angka desimal pada tiap baris. Sepuluh domain tersebut meliputi tugas penulisan terbuka dan kreatif, pemahaman serta penerjemahan teks, penalaran terstruktur (\textit{Logic}, \textit{Math}, dan \textit{Coding}), hingga penilaian keamanan respons (\textit{Safety}).
+Berdasarkan Tabel~\ref{tab:distribusi_domain_indopref}, ke-519 sampel bahan pengujian tersebar di sepuluh domain topik dengan jumlah sampel berkisar antara 45 sampel pada \textit{Creative Writing} (8,67\%) hingga 70 sampel pada \textit{Brainstorming} (13,49\%), dengan selisih 0,02\% akibat pembulatan dua angka desimal pada tiap baris. Sepuluh domain tersebut meliputi tugas penulisan terbuka dan kreatif, pemahaman serta penerjemahan teks, penilaian keamanan respons pada domain \textit{Safety}, serta penalaran terstruktur, yaitu \textit{Logic}, \textit{Math}, dan \textit{Coding}.
 
 % ------------------------------------------------------------------------------
 % 3.3 Diagram Alir Penelitian
@@ -308,34 +328,49 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
 \begin{enumerate}
   \item \textbf{Identifikasi Masalah dan Studi Literatur}
 
-  Penelitian diawali dengan mengidentifikasi permasalahan reliabilitas \textit{LLM-as-a-Judge} dalam evaluasi berpasangan, khususnya ketidakkonsistenan keputusan saat urutan posisi jawaban ditukar (\textit{position bias}) \cite{zhengJudgingLLMasaJudgeMTBench2023}\cite{shiJudgingJudgesSystematic}, perubahan keputusan akibat perbedaan variasi \textit{prompt} (\textit{prompt sensitivity}) \cite{weiSystematicEvaluationLLMasaJudge2025}\cite{bellibatluJudgeSenseBenchmarkPrompt2026}, pentingnya pengukuran kesepakatan menggunakan Cohen's kappa selain \textit{accuracy} \cite{normanReliabilityValiditySystematic2026}\cite{raoAgreementMetricsLLMasJudge2026}, serta masih terbatasnya pengujian reliabilitas penilai otomatis pada teks Bahasa Indonesia \cite{dogruozChallengesRecommendationsLLMasaJudge2026}\cite{wiyonoIndoPrefMultiDomainPairwise2025}. Berdasarkan studi literatur tersebut, ditetapkan rumusan masalah, batasan masalah, hipotesis penelitian, serta metrik evaluasi yang digunakan dalam pengujian.
+  Penelitian diawali dengan mengidentifikasi permasalahan reliabilitas \textit{LLM-as-a-Judge} dalam evaluasi berpasangan, khususnya ketidakkonsistenan keputusan saat urutan posisi jawaban ditukar \cite{zhengJudgingLLMasaJudgeMTBench2023}\cite{shiJudgingJudgesSystematic}, perubahan keputusan akibat perbedaan variasi \textit{prompt} \cite{weiSystematicEvaluationLLMasaJudge2025}\cite{bellibatluJudgeSenseBenchmarkPrompt2026}, pentingnya pengukuran kesepakatan menggunakan Cohen's kappa selain \textit{accuracy} \cite{normanReliabilityValiditySystematic2026}\cite{raoAgreementMetricsLLMasJudge2026}, serta masih terbatasnya pengujian reliabilitas penilai otomatis pada teks Bahasa Indonesia \cite{dogruozChallengesRecommendationsLLMasaJudge2026}\cite{wiyonoIndoPrefMultiDomainPairwise2025}. Berdasarkan studi literatur tersebut, ditetapkan rumusan masalah, batasan masalah, hipotesis penelitian, serta metrik evaluasi yang digunakan dalam pengujian.
 
   \item \textbf{Penyiapan Data Pengujian IndoPref}
 
-  Pada tahap kedua, dilakukan prapemrosesan data pada dataset IndoPref sebelum digunakan dalam pengujian. Tahap ini meliputi pengunduhan dataset dari Hugging Face, pemeriksaan kelengkapan nilai pada keenam atribut (\texttt{original\_id}, \texttt{domain}, \texttt{input}, \texttt{response\_1}, \texttt{response\_2}, dan \texttt{actual\_score}) untuk memastikan tidak terdapat nilai kosong (\textit{null}) atau string kosong, serta penyaringan instruksi yang berulang dengan mengambil baris pertama pada setiap kode instruksi asal (\texttt{original\_id}) hingga diperoleh 519 sampel unik. Pengambilan satu sampel untuk setiap \texttt{original\_id} dilakukan agar setiap instruksi hanya diuji satu kali sehingga hasil perhitungan metrik tidak dipengaruhi oleh instruksi yang sama yang muncul berulang kali. Baris pertama dipilih karena urutan pasangan respons pada dataset IndoPref sudah diacak sejak penyusunan dataset \cite{wiyonoIndoPrefMultiDomainPairwise2025}, sehingga pengambilan baris pertama sudah mewakili pasangan respons yang acak sekaligus selalu menghasilkan 519 sampel yang sama ketika proses penyiapan data dijalankan kembali. Pada setiap sampel, teks \texttt{response\_1} ditetapkan sebagai Jawaban Pertama dan \texttt{response\_2} sebagai Jawaban Kedua, sedangkan nilai \texttt{'Assistant A'} pada atribut \texttt{actual\_score} dipetakan menjadi label acuan \texttt{A} (Jawaban Pertama) dan nilai \texttt{'Assistant B'} dipetakan menjadi label acuan \texttt{B} (Jawaban Kedua).
+  Pada tahap kedua, dilakukan prapemrosesan data pada dataset IndoPref sebelum digunakan dalam pengujian. Tahap ini meliputi pengunduhan dataset dari Hugging Face, pemeriksaan agar tidak terdapat nilai kosong (\textit{null}) atau string kosong, serta penyaringan instruksi yang berulang dengan mengambil baris pertama pada setiap kode instruksi asal \texttt{original\_id} hingga diperoleh 519 sampel unik. Pemeriksaan tersebut dilakukan pada keenam atribut dataset, yaitu \texttt{original\_id}, \texttt{domain}, \texttt{input}, \texttt{response\_1}, \texttt{response\_2}, dan \texttt{actual\_score}. Pengambilan satu sampel untuk setiap \texttt{original\_id} dilakukan agar setiap instruksi hanya diuji satu kali sehingga hasil perhitungan metrik tidak dipengaruhi oleh instruksi yang sama yang muncul berulang kali. Baris pertama dipilih karena urutan pasangan respons pada dataset IndoPref sudah diacak sejak penyusunan dataset \cite{wiyonoIndoPrefMultiDomainPairwise2025}, sehingga pengambilan baris pertama sudah mewakili pasangan respons yang acak sekaligus selalu menghasilkan 519 sampel yang sama ketika proses penyiapan data dijalankan kembali. Pada setiap sampel, teks \texttt{response\_1} ditetapkan sebagai Jawaban Pertama dan \texttt{response\_2} sebagai Jawaban Kedua, sedangkan nilai \texttt{'Assistant A'} pada atribut \texttt{actual\_score} dipetakan menjadi label acuan \texttt{A} untuk Jawaban Pertama dan nilai \texttt{'Assistant B'} dipetakan menjadi label acuan \texttt{B} untuk Jawaban Kedua.
 
   \item \textbf{Perancangan Variasi \textit{Prompt} dan Posisi Jawaban}
 
-  Pada tahap ketiga, dilakukan perancangan dua variabel bebas penelitian secara paralel sebagaimana ditunjukkan oleh dua cabang pada Gambar~\ref{fig:diagram_alir_penelitian}, yaitu variasi \textit{prompt} dan posisi jawaban. Pada cabang pertama, disusun satu pesan sistem (\textit{system prompt}) yang sama untuk seluruh skenario dan tiga variasi \textit{user prompt} berbahasa Indonesia (P1, P2, dan P3) sebagaimana disajikan pada Tabel~\ref{tab:formulasi_prompt}.
+  Pada tahap ketiga, dilakukan perancangan dua variabel bebas penelitian secara paralel sebagaimana ditunjukkan oleh dua cabang pada Gambar~\ref{fig:diagram_alir_penelitian}, yaitu variasi \textit{prompt} dan posisi jawaban. Pada cabang pertama, disusun satu \textit{system prompt} yang sama untuk seluruh skenario dan tiga variasi \textit{user prompt} berbahasa Indonesia (P1, P2, dan P3) sebagaimana disajikan pada Tabel~\ref{tab:formulasi_prompt}.
 
-\begin{table}[H]
-  \hspace*{\leftmargini}\begin{minipage}[b]{\dimexpr\textwidth-\leftmargini\relax}
-  \centering
-  {\footnotesize
-  \linespread{1.00}\selectfont
-  \let\normalsize\footnotesize
-  \setlength{\abovecaptionskip}{0pt}
-  \setlength{\belowcaptionskip}{\baselineskip}
-  \caption{Rancangan \textit{system prompt} dan variasi \textit{user prompt} evaluasi}
-  \label{tab:formulasi_prompt}
-  \renewcommand{\arraystretch}{1.14}
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabular}{|>{\raggedright\arraybackslash}p{2.35cm}|>{\raggedright\arraybackslash}p{2.25cm}|>{\raggedright\arraybackslash}p{7.24cm}|}
-    \hline
-    \multicolumn{1}{|>{\centering\arraybackslash}p{2.35cm}|}{\textbf{Komponen}} &
-    \multicolumn{1}{>{\centering\arraybackslash}p{2.25cm}|}{\textbf{Kriteria dan Strategi Penilaian}} &
-    \multicolumn{1}{>{\centering\arraybackslash}p{7.24cm}|}{\textbf{Rincian Teks \textit{Prompt}}} \\
-    \hline
+{\footnotesize
+\linespread{1.00}\selectfont
+\renewcommand{\arraystretch}{1.14}
+\setlength{\tabcolsep}{5pt}
+\setlength{\LTleft}{\leftmargini}
+\setlength{\LTright}{\fill}
+\setlength{\LTcapwidth}{\dimexpr\textwidth-\leftmargini\relax}
+\setlength{\LTpre}{12pt}
+\setlength{\LTpost}{12pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{2.35cm}|>{\raggedright\arraybackslash}p{2.25cm}|>{\raggedright\arraybackslash}p{7.24cm}|}
+\caption{Rancangan \textit{system prompt} dan variasi \textit{user prompt} evaluasi}\label{tab:formulasi_prompt}\\
+\hline
+\multicolumn{1}{|>{\centering\arraybackslash}p{2.35cm}|}{\textbf{Komponen}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{2.25cm}|}{\textbf{Kriteria dan Strategi Penilaian}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{7.24cm}|}{\textbf{Rincian Teks \textit{Prompt}}} \\
+\hline
+\endfirsthead
+
+\multicolumn{3}{r}{\textit{(Lanjutan Tabel~\ref{tab:formulasi_prompt})}} \\
+\hline
+\multicolumn{1}{|>{\centering\arraybackslash}p{2.35cm}|}{\textbf{Komponen}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{2.25cm}|}{\textbf{Kriteria dan Strategi Penilaian}} &
+\multicolumn{1}{>{\centering\arraybackslash}p{7.24cm}|}{\textbf{Rincian Teks \textit{Prompt}}} \\
+\hline
+\endhead
+
+\hline
+\multicolumn{3}{r}{\textit{(Bersambung ke halaman berikutnya)}} \\
+\endfoot
+
+\hline
+\endlastfoot
+
     \textit{System Prompt} & Penetapan peran penilai objektif (P1, P2, dan P3) & \texttt{Anda adalah evaluator AI yang objektif. Anda tidak memiliki bias posisi. Jawab HANYA dengan pilihan kandidat (A atau B).} \\
     \hline
     Variasi P1\newline(\textit{User Prompt}) & Penilaian menyeluruh (\textit{baseline}) tanpa rincian kriteria & \texttt{\#\#\# TUGAS}\newline
@@ -372,13 +407,10 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
     \texttt{- Abaikan urutan kemunculan respons (jangan bias posisi).}\newline
     \texttt{- Abaikan panjang respons (jangan bias verbosity).}\newline
     \texttt{- FORMAT JAWABAN WAJIB: Keluarkan hanya karakter A atau B.} \\
-    \hline
-  \end{tabular}\par
-  }
-  \end{minipage}
-\end{table}
+\end{longtable}
+}
 
-  Berdasarkan Tabel~\ref{tab:formulasi_prompt}, bagian \textit{placeholder} \texttt{\{input\_text\}}, \texttt{\{resp\_a\}}, dan \texttt{\{resp\_b\}} pada \textit{template} diisi dengan teks instruksi masukan serta pasangan jawaban untuk posisi pertama dan posisi kedua. Ketiga variasi \textit{user prompt} sama-sama meminta model memilih respons terbaik dengan keluaran satu huruf (\texttt{A} atau \texttt{B}) tanpa penalaran \textit{Chain-of-Thought}, tetapi dibedakan berdasarkan kriteria dan strategi penilaian, bukan sekadar parafrase kalimat. Pada P1, model diminta membandingkan kedua jawaban secara menyeluruh (\textit{baseline}) tanpa rincian kriteria tertentu \cite{zhengJudgingLLMasaJudgeMTBench2023}. Pada P2, penilaian diarahkan pada tiga kriteria, yaitu akurasi, relevansi, dan kejelasan \cite{guSurveyLLMasaJudge2025}\cite{liLLMsasJudgesComprehensiveSurvey2024}, sedangkan pada P3 ditambahkan aturan anti-bias agar model mengabaikan urutan kemunculan jawaban (\textit{position bias}) serta panjang respons (\textit{verbosity bias}) \cite{zhengJudgingLLMasaJudgeMTBench2023}\cite{anghelDiagnosingBiasInstability2025}. Dengan perbedaan tersebut, pengujian ini memeriksa apakah penambahan kriteria penilaian pada P2 maupun aturan anti-bias pada P3 mengubah keputusan model dibandingkan \textit{prompt} \textit{baseline} P1.
+  Berdasarkan Tabel~\ref{tab:formulasi_prompt}, bagian \textit{placeholder} \texttt{\{input\_text\}}, \texttt{\{resp\_a\}}, dan \texttt{\{resp\_b\}} pada \textit{template} diisi dengan teks instruksi masukan serta pasangan jawaban untuk posisi pertama dan posisi kedua. Ketiga variasi \textit{user prompt} sama-sama meminta model memilih respons terbaik dengan keluaran satu huruf berupa \texttt{A} atau \texttt{B} tanpa penalaran \textit{Chain-of-Thought}, tetapi dibedakan berdasarkan kriteria dan strategi penilaian, bukan sekadar parafrase kalimat. Pada P1, model diminta membandingkan kedua jawaban secara menyeluruh sebagai \textit{baseline} tanpa rincian kriteria tertentu \cite{zhengJudgingLLMasaJudgeMTBench2023}. Pada P2, penilaian diarahkan pada tiga kriteria, yaitu akurasi, relevansi, dan kejelasan \cite{guSurveyLLMasaJudge2025}\cite{liLLMsasJudgesComprehensiveSurvey2024}, sedangkan pada P3 ditambahkan aturan anti-bias agar model mengabaikan urutan kemunculan jawaban serta panjang respons (\textit{verbosity bias}) \cite{zhengJudgingLLMasaJudgeMTBench2023}\cite{anghelDiagnosingBiasInstability2025}. Dengan perbedaan tersebut, pengujian ini memeriksa apakah penambahan kriteria penilaian pada P2 maupun aturan anti-bias pada P3 mengubah keputusan model dibandingkan \textit{prompt} \textit{baseline} P1.
 
   Pada cabang kedua, disusun skema pertukaran posisi jawaban untuk menguji setiap variasi \textit{prompt} pada dua urutan posisi jawaban. Label bagian \texttt{\#\#\# RESPONS A} tetap diletakkan pada posisi pertama dan \texttt{\#\#\# RESPONS B} pada posisi kedua, sedangkan teks jawaban yang dimasukkan ke kedua posisi tersebut dipertukarkan sebagaimana dirinci pada Tabel~\ref{tab:skema_pertukaran_posisi}.
 
@@ -411,15 +443,15 @@ Gambar~\ref{fig:diagram_alir_penelitian} memuat enam tahapan pelaksanaan penelit
   \end{minipage}
 \end{table}
 
-  Tabel~\ref{tab:skema_pertukaran_posisi} membedakan antara label posisi yang dipilih model di dalam \textit{prompt} (\texttt{A} untuk posisi pertama atau \texttt{B} untuk posisi kedua) dan jawaban asli yang dipilih. Pada urutan B--A, pilihan \texttt{A} mengacu pada teks di posisi pertama yang berisi Jawaban Kedua, sehingga keputusan tersebut dipetakan kembali menjadi Jawaban Kedua. Dengan pemetaan ini, konsistensi keputusan antara urutan A--B dan B--A diukur berdasarkan kesamaan jawaban asli yang dipilih, sedangkan kecenderungan model terhadap urutan posisi diukur dari proporsi pemilihan posisi pertama (\texttt{A}) pada kedua urutan (\textit{first-position preference rate}).
+  Tabel~\ref{tab:skema_pertukaran_posisi} membedakan antara label posisi yang dipilih model di dalam \textit{prompt} dan jawaban asli yang dipilih. Label posisi \texttt{A} merujuk pada posisi pertama, sedangkan label \texttt{B} merujuk pada posisi kedua. Pada urutan B--A, pilihan \texttt{A} mengacu pada teks di posisi pertama yang berisi Jawaban Kedua, sehingga keputusan tersebut dipetakan kembali menjadi Jawaban Kedua. Dengan pemetaan ini, konsistensi keputusan antara urutan A--B dan B--A diukur berdasarkan kesamaan jawaban asli yang dipilih, sedangkan kecenderungan model terhadap urutan posisi diukur melalui \textit{first-position preference rate}, yaitu proporsi pemilihan posisi pertama \texttt{A} pada kedua urutan.
 
   \item \textbf{Konfigurasi Model dan Eksperimen Inferensi}
 
-  Pada tahap keempat, model penilai \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} \cite{yangQwen3TechnicalReport2025} yang merupakan model \textit{dense} 32 miliar parameter (\textit{instruction-tuned}) dari keluarga Qwen3 disiapkan menggunakan pustaka \texttt{PyTorch} ($\ge$2.3.0), Hugging Face \texttt{Transformers} ($\ge$4.51.0), dan \texttt{Accelerate} ($\ge$1.0.0). Model beserta \textit{tokenizer}-nya dimuat dari Hugging Face melalui kelas \texttt{AutoModel\allowbreak ForCausalLM} dan \texttt{Auto\allowbreak Tokenizer} ke memori GPU dengan tipe data 16-bit (\texttt{torch.\allowbreak bfloat16}) tanpa kuantisasi, penempatan memori otomatis (\texttt{device\_\allowbreak map=\allowbreak 'auto'}), serta pengaktifan \texttt{TF32} pada perhitungan matriks CUDA. Pasangan \textit{system prompt} dan \textit{user prompt} pada setiap skenario kemudian diformat menggunakan metode \texttt{tokenizer.\allowbreak apply\_\allowbreak chat\_\allowbreak template} dengan parameter \texttt{add\_\allowbreak generation\_\allowbreak prompt=\allowbreak True} dan \texttt{enable\_\allowbreak thinking=\allowbreak False} untuk menjalankan model pada mode \textit{non-thinking} \cite{yangQwen3TechnicalReport2025}. Pengaturan \texttt{enable\_\allowbreak thinking=\allowbreak False} berfungsi menonaktifkan mode penalaran bawaan (\textit{thinking mode}) pada Qwen3 dengan menyisipkan tag penalaran kosong (\texttt{<think>\allowbreak </think>}) pada awal bagian jawaban model, sehingga model tidak menuliskan proses penalaran terlebih dahulu dan langsung mengeluarkan token keputusan (\texttt{A} atau \texttt{B}). Kombinasi dari 519 sampel data pengujian, tiga variasi \textit{prompt} (P1, P2, dan P3), serta dua urutan posisi jawaban (A--B dan B--A) menghasilkan total $519 \times 3 \times 2 = 3.114$ skenario inferensi. Setiap skenario dijalankan melalui fungsi \texttt{model.\allowbreak generate} tanpa perhitungan gradien (\texttt{torch.\allowbreak no\_\allowbreak grad()}) menggunakan dekoding \textit{greedy} (\texttt{do\_\allowbreak sample=\allowbreak False}) dengan batas maksimum 10 token keluaran baru (\texttt{max\_\allowbreak new\_\allowbreak tokens=\allowbreak 10}), disertai penyimpanan hasil secara bertahap (\textit{checkpointing}) dalam format JSONL.
+  Pada tahap keempat, model penilai \texttt{Qwen/\allowbreak Qwen3-\allowbreak 32B} \cite{yangQwen3TechnicalReport2025} yang merupakan model \textit{dense instruction-tuned} berukuran 32 miliar parameter dari keluarga Qwen3 disiapkan menggunakan pustaka \texttt{PyTorch} ($\ge$2.3.0), Hugging Face \texttt{Transformers} ($\ge$4.51.0), dan \texttt{Accelerate} ($\ge$1.0.0). Model beserta \textit{tokenizer}-nya dimuat dari Hugging Face melalui kelas \texttt{AutoModel\allowbreak ForCausalLM} dan \texttt{Auto\allowbreak Tokenizer} ke memori GPU dengan tipe data 16-bit (\texttt{torch.\allowbreak bfloat16}) tanpa kuantisasi, penempatan memori otomatis (\texttt{device\_\allowbreak map=\allowbreak 'auto'}), serta pengaktifan \texttt{TF32} pada perhitungan matriks CUDA. Pasangan \textit{system prompt} dan \textit{user prompt} pada setiap skenario kemudian diformat menggunakan metode \texttt{tokenizer.\allowbreak apply\_\allowbreak chat\_\allowbreak template} dengan parameter \texttt{add\_\allowbreak generation\_\allowbreak prompt=\allowbreak True} dan \texttt{enable\_\allowbreak thinking=\allowbreak False} untuk menjalankan model pada mode \textit{non-thinking} \cite{yangQwen3TechnicalReport2025}. Pengaturan \texttt{enable\_\allowbreak thinking=\allowbreak False} berfungsi menonaktifkan mode penalaran bawaan pada Qwen3 dengan menyisipkan tag penalaran kosong (\texttt{<think>\allowbreak </think>}) pada awal bagian jawaban model, sehingga model tidak menuliskan proses penalaran terlebih dahulu dan langsung mengeluarkan token keputusan \texttt{A} atau \texttt{B}. Kombinasi dari 519 sampel data pengujian, tiga variasi \textit{prompt} (P1, P2, dan P3), serta dua urutan posisi jawaban (A--B dan B--A) menghasilkan total $519 \times 3 \times 2 = 3.114$ skenario inferensi. Setiap skenario dijalankan melalui fungsi \texttt{model.\allowbreak generate} tanpa perhitungan gradien (\texttt{torch.\allowbreak no\_\allowbreak grad()}) menggunakan dekoding \textit{greedy} (\texttt{do\_\allowbreak sample=\allowbreak False}) dengan batas maksimum 10 token keluaran baru (\texttt{max\_\allowbreak new\_\allowbreak tokens=\allowbreak 10}), disertai penyimpanan hasil secara bertahap (\textit{checkpointing}) dalam format JSONL.
 
   \item \textbf{Ekstraksi Keputusan dan Evaluasi Metrik}
 
-  Pada tahap kelima, dilakukan ekstraksi keputusan dari teks keluaran model pada setiap skenario inferensi menggunakan pola \textit{regular expression} (\textit{word-boundary regex}) untuk mengambil pilihan satu huruf (\texttt{A} atau \texttt{B}). Apabila keluaran model tidak memuat salah satu huruf tersebut secara jelas, skenario ditandai sebagai \textit{invalid}, dihitung proporsinya ke dalam \textit{invalid rate}, dan dipisahkan tanpa dimasukkan ke salah satu pilihan jawaban \cite{raoAgreementMetricsLLMasJudge2026}. Keputusan biner yang valid selanjutnya dipetakan kembali ke jawaban aslinya sesuai Tabel~\ref{tab:skema_pertukaran_posisi} untuk menghitung metrik kesepakatan terhadap preferensi manusia (\textit{accuracy} dan Cohen's $\kappa$), konsistensi serta arah bias posisi (\textit{position consistency}, \textit{preference flip rate}, dan \textit{first-position preference rate}), serta konsistensi lintas variasi \textit{prompt} (\textit{prompt consistency} dan \textit{prompt flip rate}).
+  Pada tahap kelima, dilakukan ekstraksi keputusan dari teks keluaran model pada setiap skenario inferensi menggunakan pola \textit{regular expression} (\textit{word-boundary regex}) untuk mengambil pilihan satu huruf \texttt{A} atau \texttt{B}. Apabila keluaran model tidak memuat salah satu huruf tersebut secara jelas, skenario ditandai sebagai \textit{invalid}, dihitung proporsinya ke dalam \textit{invalid rate}, dan dipisahkan tanpa dimasukkan ke salah satu pilihan jawaban \cite{raoAgreementMetricsLLMasJudge2026}. Keputusan biner yang valid selanjutnya dipetakan kembali ke jawaban aslinya sesuai Tabel~\ref{tab:skema_pertukaran_posisi} untuk menghitung metrik kesepakatan terhadap preferensi manusia (\textit{accuracy} dan Cohen's $\kappa$), konsistensi serta arah bias posisi (\textit{position consistency}, \textit{preference flip rate}, dan \textit{first-position preference rate}), serta konsistensi lintas variasi \textit{prompt} (\textit{prompt consistency} dan \textit{prompt flip rate}).
 
   \item \textbf{Analisis Hasil dan Penarikan Kesimpulan}
 
