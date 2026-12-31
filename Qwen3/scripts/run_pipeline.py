@@ -1,3 +1,9 @@
+"""Menjalankan CLI pipeline evaluasi model secara bertahap.
+
+Tahap yang tersedia meliputi penyiapan data, inference model,
+perhitungan metrik evaluasi, dan ekspor grafik hasil.
+"""
+
 import argparse
 import logging
 import sys
@@ -28,6 +34,7 @@ def _load_eval_dataset(
     cfg: ExperimentConfig,
     logger: logging.Logger,
 ) -> pd.DataFrame:
+    """Menyiapkan dataset atau membaca cache Parquet sesuai tahap."""
     if stage in {"all", "infer"} or not paths.eval_parquet_path.exists():
         from qwen3_eval.data.indopref_loader import prepare_evaluation_dataset
 
@@ -44,6 +51,7 @@ def _run_eval_and_plot(
     logger: logging.Logger,
     show_inline: bool,
 ) -> None:
+    """Menjalankan evaluasi metrik dan membuat grafik jika diminta."""
     from qwen3_eval.metrics.reliability import evaluate_model
 
     artifacts = evaluate_model(spec=spec, paths=paths, logger=logger, df_eval=df_eval, config=cfg)
@@ -68,6 +76,24 @@ def execute_pipeline(
     cleanup_cache_after: Optional[bool] = None,
     show_inline: bool = False,
 ) -> int:
+    """Menjalankan pipeline evaluasi sesuai tahap yang dipilih.
+
+    Args:
+        stage (str): Tahap eksekusi (``all``, ``infer``, ``eval``, atau ``plot``).
+        env_file (Optional[str]): Lokasi berkas ``.env``.
+        config_path (Optional[str]): Lokasi ``experiment.yaml``.
+        project_root (Optional[str]): Override direktori data dan output.
+        models_cache (Optional[str]): Override direktori cache.
+        max_tasks (Optional[int]): Batas jumlah tugas inference yang dijalankan.
+        cleanup_cache_after (Optional[bool]): Override aturan pembersihan cache model setelah inference.
+        show_inline (bool): Tampilkan grafik secara inline.
+
+    Returns:
+        int: Exit code (``0`` jika berhasil).
+
+    Raises:
+        ValueError: Jika ``stage`` tidak didukung atau ``max_tasks < 1``.
+    """
     if stage not in VALID_STAGES:
         raise ValueError(f"Unsupported stage '{stage}'. Expected one of: {', '.join(sorted(VALID_STAGES))}.")
     if max_tasks is not None and max_tasks < 1:
@@ -120,6 +146,14 @@ def execute_pipeline(
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    """Memproses argumen CLI dan memanggil ``execute_pipeline``.
+
+    Args:
+        argv (Optional[list[str]]): Daftar argumen CLI opsional; memakai ``sys.argv`` jika kosong.
+
+    Returns:
+        int: Exit code (``0`` jika berhasil).
+    """
     parser = argparse.ArgumentParser(description="Run single-model Qwen3 evaluation pipeline.")
     parser.add_argument("--stage", default="all", choices=sorted(VALID_STAGES), help="Pipeline stage.")
     parser.add_argument("--env-file", type=str, default=None, help="Path to .env file.")

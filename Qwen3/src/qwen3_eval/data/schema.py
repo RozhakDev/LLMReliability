@@ -1,3 +1,5 @@
+"""Memvalidasi kelengkapan dan kebersihan skema dataset."""
+
 import logging
 from typing import Optional, Sequence
 
@@ -14,6 +16,18 @@ def validate_dataset_schema(
     required_columns: Optional[Sequence[str]] = None,
     text_columns: Optional[Sequence[str]] = None,
 ) -> bool:
+    """Memeriksa kolom wajib, nilai null, dan teks kosong.
+
+    Args:
+        df (pd.DataFrame): Tabel data yang divalidasi.
+        logger (logging.Logger): Logger untuk mencatat hasil.
+        dataset_config (Optional[DatasetConfig]): Konfigurasi kolom bawaan jika override tidak diberikan.
+        required_columns (Optional[Sequence[str]]): Override daftar kolom wajib.
+        text_columns (Optional[Sequence[str]]): Override daftar kolom teks yang tidak boleh kosong.
+
+    Returns:
+        bool: True jika seluruh aturan skema terpenuhi.
+    """
     ds_cfg = dataset_config or load_experiment_config().dataset
     req_cols = list(required_columns if required_columns is not None else ds_cfg.required_columns)
     txt_cols = list(text_columns if text_columns is not None else ds_cfg.text_columns)

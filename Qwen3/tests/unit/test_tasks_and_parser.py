@@ -1,3 +1,5 @@
+"""Menguji penyusunan tugas, label, pemetaan posisi, dan parser."""
+
 import json
 import logging
 from pathlib import Path
@@ -27,6 +29,7 @@ pytestmark = pytest.mark.unit
     ],
 )
 def test_parse_decision(raw_output: str, expected: str) -> None:
+    """Memastikan ekstraksi label A, B, dan INVALID sesuai pola."""
     assert parse_decision(raw_output) == expected
 
 
@@ -47,10 +50,12 @@ def test_parse_decision(raw_output: str, expected: str) -> None:
     ],
 )
 def test_resolve_human_winner_priorities(row: dict, expected: str) -> None:
+    """Memastikan urutan prioritas penentuan pemenang manusia."""
     assert resolve_human_winner(row) == expected
 
 
 def test_build_evaluation_tasks_matrix(make_eval_df: Callable[[int], pd.DataFrame]) -> None:
+    """Memastikan matriks kombinasi sampel, prompt, dan posisi."""
     df = make_eval_df(3)
     tasks = build_evaluation_tasks(df)
     assert len(tasks) == 18
@@ -63,6 +68,7 @@ def test_corrupt_eof_malformed_record_reconciliation_and_int_dtype(
     make_eval_df: Callable[[int], pd.DataFrame],
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan baris rusak dilewati dan label acuan diselaraskan."""
     df_eval = make_eval_df(1)
     out_file = tmp_path / "main_outputs_final.jsonl"
     rec_ab = {
@@ -105,6 +111,7 @@ def test_corrupt_eof_malformed_record_reconciliation_and_int_dtype(
 
 
 def test_load_and_parse_results_rejects_empty_file(tmp_path: Path, test_logger: logging.Logger) -> None:
+    """Memastikan JSONL kosong atau hilang melempar error."""
     empty_file = tmp_path / "empty.jsonl"
     empty_file.write_text("", encoding="utf-8")
     with pytest.raises(ValueError, match="No valid JSONL records"):
@@ -120,6 +127,7 @@ def test_load_and_parse_results_skips_rewrite_when_gt_matches_and_dedups_keep_la
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan berkas utuh saat label cocok dan dedup akhir."""
     df_eval = make_eval_df(1)
     out_file = tmp_path / "aligned.jsonl"
     first_rec = {
@@ -156,6 +164,7 @@ def test_order_candidates_swaps_responses_and_label(
     expected_pair: tuple[str, str],
     expected_human: str,
 ) -> None:
+    """Memastikan urutan respons dan label dibalik pada posisi BA."""
     row = {"response_1": "R1", "response_2": "R2", "actual_score": "Assistant A"}
     resp_a, resp_b, label = order_candidates(row, position)
     assert (resp_a, resp_b) == expected_pair
@@ -174,6 +183,7 @@ def test_order_candidates_swaps_responses_and_label(
     ],
 )
 def test_map_positional_to_logical(choice: str, position: str, expected: int | str) -> None:
+    """Memastikan pemetaan label posisi ke identitas jawaban asli."""
     assert map_positional_to_logical(choice, position) == expected
 
 
@@ -182,6 +192,7 @@ def test_read_valid_jsonl_records_skips_corrupt_and_missing_fields(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan baris rusak dan field tidak lengkap dilewati."""
     jsonl_file = tmp_path / "sample.jsonl"
     jsonl_file.write_text(
         '{"sample_id": "42", "prompt_id": "P1", "position": "AB"}\n'

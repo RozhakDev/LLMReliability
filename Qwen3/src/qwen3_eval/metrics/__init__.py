@@ -1,3 +1,9 @@
+"""Menyediakan parsing output, metrik reliabilitas, dan audit.
+
+Modul yang memakai ``statsmodels`` baru diimpor saat dibutuhkan agar
+parser, tabel kontingensi, dan inspeksi tidak ikut memuatnya.
+"""
+
 from typing import Any, Dict
 
 from qwen3_eval.metrics.artifacts import EvaluationArtifacts
@@ -30,6 +36,7 @@ _LAZY_EXPORTS: Dict[str, str] = {
 
 
 def __getattr__(name: str) -> Any:
+    """Memuat komponen statistik dan evaluasi secara lazy."""
     return resolve_lazy_export(__name__, name, _LAZY_EXPORTS)
 
 

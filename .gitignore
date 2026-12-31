@@ -39,6 +39,7 @@ dist/
 *.hdf5
 results/
 data/
+!Streamlit/src/qwen3_demo/data/
 !Qwen3/src/qwen3_eval/data/
 datasets/
 /Artefak/

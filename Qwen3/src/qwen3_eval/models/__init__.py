@@ -1,3 +1,9 @@
+"""Menyediakan pemuatan model dan utilitas runtime inference.
+
+Fungsi pemuatan weights dan tokenizer diekspor secara lazy agar utilitas
+runtime dapat diimpor tanpa memuat ``transformers``.
+"""
+
 from typing import Any, Dict
 
 from qwen3_eval.models.runtime_utils import (
@@ -15,6 +21,7 @@ _LAZY_EXPORTS: Dict[str, str] = {
 
 
 def __getattr__(name: str) -> Any:
+    """Memuat fungsi loader model secara lazy saat diakses."""
     return resolve_lazy_export(__name__, name, _LAZY_EXPORTS)
 
 

@@ -1,3 +1,5 @@
+"""Menyediakan tema, anotasi batang, dan ekspor panel grafik."""
+
 import logging
 import re
 from pathlib import Path
@@ -19,6 +21,11 @@ _PDF_PAD_INCHES = 0.04
 
 
 def configure_matplotlib_theme(viz_config: Optional[VisualizationConfig] = None) -> None:
+    """Mengatur tema seaborn, font, DPI, dan ekspor PDF vektor.
+
+    Args:
+        viz_config (Optional[VisualizationConfig]): Konfigurasi visualisasi; memakai pengaturan aktif jika kosong.
+    """
     cfg = viz_config or load_experiment_config().visualization
     sns.set_theme(style=cfg.style, font_scale=cfg.font_scale)
     plt.rcParams.update(
@@ -46,6 +53,15 @@ def annotate_bars(
     fmt: str = "{:.2f}%",
     horizontal: bool = False,
 ) -> None:
+    """Menambahkan label nilai numerik pada tiap batang grafik.
+
+    Args:
+        ax (plt.Axes): Objek ``Axes`` matplotlib.
+        bars (Optional[Sequence[Any]]): Daftar bar grafik; memakai ``ax.patches`` jika tidak diberikan.
+        yerr (Optional[Sequence[float]]): Jarak error bar atas agar label tidak bertumpuk.
+        fmt (str): Format string nilai label.
+        horizontal (bool): True untuk grafik batang horizontal.
+    """
     targets = bars if bars is not None else ax.patches
     for idx, bar in enumerate(targets):
         val = bar.get_width() if horizontal else bar.get_height()
@@ -83,6 +99,21 @@ def plot_bars(
     yerr: Optional[Union[Sequence[float], List[List[float]]]] = None,
     fmt: str = "{:.2f}%",
 ) -> None:
+    """Menggambar grafik batang vertikal beserta error bar.
+
+    Args:
+        ax (plt.Axes): Objek ``Axes`` tujuan.
+        x (Sequence[str]): Label kategori pada sumbu X.
+        y (Sequence[float]): Nilai batang pada sumbu Y.
+        palette (str): Nama palet warna seaborn.
+        title (str): Judul grafik.
+        xlabel (str): Label sumbu X.
+        ylabel (str): Label sumbu Y.
+        ylim (Tuple[float, float]): Batas bawah dan atas sumbu Y.
+        yerr (Optional[Union[Sequence[float], List[List[float]]]]):
+            Jarak error bar simetris atau asimetris.
+        fmt (str): Format string label angka pada batang.
+    """
     bars = ax.bar(
         x,
         y,
@@ -112,6 +143,20 @@ def export_panels(
     dpi: Optional[int] = None,
     show_inline: bool = False,
 ) -> None:
+    """Menyimpan tiap panel sumbu ke PNG dan PDF vektor terpisah.
+
+    Awalan huruf panel seperti ``A. `` dihapus sementara dari judul saat tiap panel diekspor mandiri,
+    lalu figure ditutup pada blok ``finally`` untuk mencegah kebocoran memori.
+
+    Args:
+        fig (plt.Figure): Figure matplotlib induk.
+        axes (Any): Satu objek ``Axes`` atau kumpulan panel.
+        names (List[str]): Nama dasar berkas tanpa ekstensi.
+        results_dir (Path): Direktori penyimpanan berkas.
+        logger (logging.Logger): Logger untuk mencatat output.
+        dpi (Optional[int]): Resolusi PNG; memakai konfigurasi aktif jika tidak diberikan.
+        show_inline (bool): Tampilkan figure setelah ekspor.
+    """
     resolved_dpi = dpi if dpi is not None else load_experiment_config().visualization.dpi
     try:
         results_dir.mkdir(parents=True, exist_ok=True)

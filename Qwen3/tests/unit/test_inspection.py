@@ -1,3 +1,5 @@
+"""Menguji tabel profil, inspeksi, tampilan HTML, dan plot awal."""
+
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -34,6 +36,7 @@ def test_data_profiling_summary_and_domain_distribution(
     qwen3_paths: ExperimentPaths,
     make_eval_df: Callable[[int], pd.DataFrame],
 ) -> None:
+    """Memastikan ringkasan prapemrosesan dan distribusi domain."""
     df_eval = make_eval_df(6)
     summary_no_raw = build_preprocessing_summary(df_eval, qwen3_paths, qwen3_config)
     assert "Silver Unique Prompts (Cohort)" in summary_no_raw["Stage / Check"].tolist()
@@ -59,6 +62,7 @@ def test_data_profiling_summary_and_domain_distribution(
 def test_sample_overview_and_detail_tables(
     make_eval_df: Callable[[int], pd.DataFrame],
 ) -> None:
+    """Memastikan pemotongan pratinjau dan detail penuh sampel."""
     df_eval = make_eval_df(3)
     df_eval.loc[0, "input"] = "Kata " * 40
     overview = build_sample_overview_table(df_eval, n_rows=2, max_chars=30)
@@ -82,11 +86,13 @@ def test_load_tokenizer_only_invokes_pretrained(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Memastikan loader meneruskan ID model, cache, dan opsi."""
     from qwen3_eval.models import loader as loader_mod
 
     captured: Dict[str, Any] = {}
 
     def _fake_from_pretrained(hf_id: str, **kwargs: Any) -> str:
+        """Menangkap argumen pemanggilan ``from_pretrained``."""
         captured["hf_id"] = hf_id
         captured["kwargs"] = kwargs
         return "sentinel_tokenizer"
@@ -107,6 +113,7 @@ def test_prompt_and_chat_inspection_tables(
     make_eval_df: Callable[[int], pd.DataFrame],
     fake_tokenizer: Any,
 ) -> None:
+    """Memastikan matriks prompt dan pratinjau chat akurat."""
     spec = load_model_spec(qwen3_config.model_config_path)
     row = make_eval_df(1).iloc[0]
 
@@ -172,6 +179,7 @@ def test_prompt_and_chat_inspection_tables(
 
 
 def test_metrics_preview_and_positional_diagnostics() -> None:
+    """Memastikan pratinjau parsing dan diagnostik bias posisi."""
     df_valid = pd.DataFrame(
         [
             {
@@ -237,6 +245,7 @@ def test_plot_dataset_profile_exports_png_and_pdf(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan grafik dataset diekspor ke PNG dan PDF vektor."""
     import matplotlib.pyplot as plt
 
     from qwen3_eval.visualization import configure_matplotlib_theme, plot_dataset_profile
@@ -263,6 +272,7 @@ def test_plot_dataset_profile_exports_png_and_pdf(
 
 
 def test_paired_positional_contingency_counts() -> None:
+    """Memastikan hitungan sel konsisten dan diskordan AB-BA."""
     empty_summary = summarize_positional_contingency(build_paired_positional_frame(pd.DataFrame()))
     assert empty_summary.n_pairs == 0
     assert empty_summary.slot_a_bias_b == 0
@@ -288,6 +298,7 @@ def test_paired_positional_contingency_counts() -> None:
 
 
 def test_notebook_display_configuration_and_multiline_html() -> None:
+    """Memastikan opsi pandas dan escaping tag HTML berfungsi."""
     from qwen3_eval.visualization import build_multiline_html_table, configure_notebook_display
 
     prev_colwidth = pd.get_option("display.max_colwidth")
@@ -317,6 +328,7 @@ def test_notebook_display_configuration_and_multiline_html() -> None:
 
 
 def test_resolve_lazy_export_valid_and_missing_attr() -> None:
+    """Memastikan ekspor lazy menolak atribut yang tidak ada."""
     from qwen3_eval.utils.lazy import resolve_lazy_export
 
     resolved = resolve_lazy_export(
@@ -331,6 +343,7 @@ def test_resolve_lazy_export_valid_and_missing_attr() -> None:
 
 
 def test_format_logical_response_and_position_consistency_ssot() -> None:
+    """Memastikan format label respons dan konsistensi posisi."""
     from qwen3_eval.data.labels import format_logical_response
     from qwen3_eval.metrics import compute_position_consistency
 

@@ -1,3 +1,5 @@
+"""Menghitung rincian metrik per urutan, prompt, dan domain."""
+
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import pandas as pd
@@ -60,6 +62,7 @@ _DOMAIN_COLUMNS = [
 
 
 def _paired_consistency_accuracies(df_valid: pd.DataFrame, df_pos: pd.DataFrame) -> Tuple[float, float]:
+    """Menghitung akurasi pasangan konsisten dan yang berubah."""
     if df_pos.empty or df_valid.empty:
         return 0.0, 0.0
     hum_piv = (
@@ -96,6 +99,21 @@ def compute_order_comparison_table(
     alpha: Optional[float] = None,
     seed: Optional[int] = None,
 ) -> pd.DataFrame:
+    """Membandingkan akurasi dan kappa per urutan posisi.
+
+    Tabel memuat subset tiap kombinasi prompt-posisi, agregat tiap posisi, serta gabungan keseluruhan.
+
+    Args:
+        df_valid (pd.DataFrame): Baris prediksi valid.
+        prompts (Optional[Sequence[str]]): Daftar ID prompt.
+        positions (Optional[Sequence[str]]): Daftar posisi.
+        n_iterations (Optional[int]): Jumlah iterasi bootstrap.
+        alpha (Optional[float]): Taraf signifikansi CI.
+        seed (Optional[int]): Seed acak bootstrap.
+
+    Returns:
+        pd.DataFrame: Ringkasan kesepakatan tiap kondisi.
+    """
     if df_valid.empty:
         return pd.DataFrame(columns=_ORDER_COLUMNS)
 
@@ -146,6 +164,17 @@ def compute_positional_bias_by_prompt(
     prompts: Optional[Sequence[str]] = None,
     alpha: Optional[float] = None,
 ) -> pd.DataFrame:
+    """Menghitung metrik bias posisi dan McNemar tiap prompt.
+
+    Args:
+        df_valid (pd.DataFrame): Baris prediksi valid.
+        df_pos (pd.DataFrame): Matriks pasangan posisi AB/BA.
+        prompts (Optional[Sequence[str]]): Daftar ID prompt.
+        alpha (Optional[float]): Taraf signifikansi uji.
+
+    Returns:
+        pd.DataFrame: Tabel kontingensi, konsistensi, CI, akurasi konsisten/flip, dan hasil uji McNemar.
+    """
     if df_pos.empty:
         return pd.DataFrame(columns=_POSITIONAL_BIAS_COLUMNS)
 
@@ -189,6 +218,14 @@ def compute_positional_bias_by_prompt(
 
 
 def compute_domain_reliability_table(df_valid: pd.DataFrame) -> pd.DataFrame:
+    """Menghitung reliabilitas evaluasi pada tiap domain data.
+
+    Args:
+        df_valid (pd.DataFrame): Baris prediksi valid.
+
+    Returns:
+        pd.DataFrame: Tabel metrik per domain yang diurutkan menurun berdasarkan akurasi.
+    """
     if df_valid.empty:
         return pd.DataFrame(columns=_DOMAIN_COLUMNS)
 

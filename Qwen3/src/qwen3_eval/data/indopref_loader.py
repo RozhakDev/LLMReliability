@@ -1,3 +1,9 @@
+"""Mengelola pengunduhan, cache, deduplikasi, dan pembagian data.
+
+Modul ini menyiapkan dataset evaluasi dalam format Parquet
+berdasarkan batas ukuran dan aturan skema pada konfigurasi.
+"""
+
 import logging
 from pathlib import Path
 from typing import Optional, Tuple
@@ -18,6 +24,7 @@ def _try_load_cached_eval(
     ds_cfg: DatasetConfig,
     logger: logging.Logger,
 ) -> Optional[pd.DataFrame]:
+    """Memuat cache data evaluasi jika ukuran dan skema valid."""
     if not eval_path.exists():
         return None
     try:
@@ -51,6 +58,7 @@ def _load_or_fetch_raw(
     force_regenerate: bool,
     logger: logging.Logger,
 ) -> pd.DataFrame:
+    """Memuat cache data mentah atau mengunduh ulang dari Hub."""
     if raw_path.exists() and not force_regenerate:
         try:
             cached_raw = pd.read_parquet(raw_path)
@@ -84,6 +92,7 @@ def _deduplicate_and_subsample(
     seed: int,
     logger: logging.Logger,
 ) -> Tuple[pd.DataFrame, str]:
+    """Hapus duplikat ``original_id`` dan ambil sampel opsional."""
     duplicates = int(df_raw.duplicated(subset=["original_id"]).sum())
     if duplicates > 0:
         df_clean = df_raw.drop_duplicates(subset=["original_id"]).copy()
@@ -109,6 +118,24 @@ def prepare_evaluation_dataset(
     sample_size: Optional[int] = None,
     force_regenerate: bool = False,
 ) -> pd.DataFrame:
+    """Menyiapkan dataset evaluasi unik dari cache atau Hub.
+
+    Jika ``sample_size`` diisi dan lebih kecil dari jumlah baris unik, pengambilan sampel dilakukan
+    secara terstratifikasi berdasarkan kolom ``domain``.
+
+    Args:
+        paths (ExperimentPaths): Lokasi direktori dataset dan cache lokal.
+        logger (logging.Logger): Logger untuk mencatat tahapan.
+        config (Optional[ExperimentConfig]): Konfigurasi aktif; memakai ``paths.config`` jika kosong.
+        sample_size (Optional[int]): Ukuran subsampel opsional.
+        force_regenerate (bool): Jika True, abaikan cache dan proses ulang dari sumber awal.
+
+    Returns:
+        pd.DataFrame: Dataset evaluasi yang telah tervalidasi.
+
+    Raises:
+        ValueError: Jika ``sample_size < 1`` atau validasi skema data gagal.
+    """
     cfg = config or paths.config
     ds_cfg = cfg.dataset
     target_sample_size = sample_size if sample_size is not None else ds_cfg.sample_size

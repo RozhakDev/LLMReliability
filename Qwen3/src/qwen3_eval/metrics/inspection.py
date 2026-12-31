@@ -1,3 +1,5 @@
+"""Menyusun tabel inspeksi dan diagnostik pasca-evaluasi."""
+
 from typing import Dict, List, Optional, Protocol
 
 import pandas as pd
@@ -11,38 +13,67 @@ from qwen3_eval.metrics.contingency import (
 
 
 class _ArtifactsProtocol(Protocol):
-    @property
-    def df_all(self) -> pd.DataFrame: ...
+    """Mendefinisikan antarmuka minimum artefak untuk diagnostik."""
 
     @property
-    def df_valid(self) -> pd.DataFrame: ...
+    def df_all(self) -> pd.DataFrame:
+        """Seluruh baris hasil parsing evaluasi."""
+        ...
 
     @property
-    def invalid_count(self) -> int: ...
+    def df_valid(self) -> pd.DataFrame:
+        """Baris hasil evaluasi yang valid."""
+        ...
 
     @property
-    def position_consistency(self) -> float: ...
+    def invalid_count(self) -> int:
+        """Jumlah output model yang tidak valid."""
+        ...
 
     @property
-    def position_flip(self) -> float: ...
+    def position_consistency(self) -> float:
+        """Persentase konsistensi posisi keseluruhan."""
+        ...
 
     @property
-    def first_pos_rate(self) -> float: ...
+    def position_flip(self) -> float:
+        """Persentase perubahan keputusan posisi keseluruhan."""
+        ...
 
     @property
-    def mcnemar_stat(self) -> float: ...
+    def first_pos_rate(self) -> float:
+        """Persentase pemilihan slot posisi pertama."""
+        ...
 
     @property
-    def mcnemar_pvalue(self) -> float: ...
+    def mcnemar_stat(self) -> float:
+        """Nilai statistik uji McNemar."""
+        ...
 
     @property
-    def is_significant(self) -> bool: ...
+    def mcnemar_pvalue(self) -> float:
+        """Nilai p hasil uji McNemar."""
+        ...
+
+    @property
+    def is_significant(self) -> bool:
+        """Status signifikansi bias posisi."""
+        ...
 
 
 def build_parsed_predictions_preview(
     artifacts: _ArtifactsProtocol,
     n_rows: int = 6,
 ) -> pd.DataFrame:
+    """Menyusun pratinjau hasil parsing prediksi dan label asli.
+
+    Args:
+        artifacts (_ArtifactsProtocol): Artefak hasil evaluasi.
+        n_rows (int): Jumlah baris pratinjau yang diambil.
+
+    Returns:
+        pd.DataFrame: Tabel sampel prediksi terurut dengan kolom pilihan model dan acuan yang mudah dibaca.
+    """
     source_df = artifacts.df_valid if not artifacts.df_valid.empty else artifacts.df_all
     if source_df.empty:
         return pd.DataFrame()
@@ -73,6 +104,7 @@ def build_parsed_predictions_preview(
 
 
 def _build_runtime_profile_row(df_all: pd.DataFrame) -> Optional[Dict[str, str]]:
+    """Menyusun baris ringkasan durasi, latensi, dan TPS."""
     if df_all.empty or not {"runtime_sec", "tps"}.issubset(df_all.columns):
         return None
     rt_series = pd.to_numeric(df_all["runtime_sec"], errors="coerce")
@@ -93,6 +125,15 @@ def build_positional_bias_diagnostics(
     artifacts: _ArtifactsProtocol,
     alpha: Optional[float] = None,
 ) -> pd.DataFrame:
+    """Menyusun ringkasan diagnostik validitas dan bias posisi.
+
+    Args:
+        artifacts (_ArtifactsProtocol): Artefak hasil evaluasi.
+        alpha (Optional[float]): Taraf signifikansi uji yang ditampilkan pada label baris McNemar.
+
+    Returns:
+        pd.DataFrame: Tabel metrik diagnostik dan nilainya.
+    """
     resolved_alpha = alpha if alpha is not None else load_experiment_config().evaluation.alpha
     total_all = len(artifacts.df_all)
     valid_n = len(artifacts.df_valid)

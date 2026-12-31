@@ -1,3 +1,5 @@
+"""Memuat dan mengekstrak keputusan dari output JSONL model."""
+
 import json
 import logging
 import re
@@ -19,6 +21,14 @@ _REQUIRED_RECORD_FIELDS = frozenset(
 
 
 def parse_decision(raw_output: str) -> str:
+    """Mengekstrak label keputusan A atau B dari output model.
+
+    Args:
+        raw_output (str): Output mentah model.
+
+    Returns:
+        str: ``A``, ``B``, atau ``INVALID`` jika tidak cocok.
+    """
     clean = str(raw_output).strip().upper()
     match = re.search(r"\b([AB])\b", clean)
     return match.group(1) if match else "INVALID"
@@ -30,6 +40,7 @@ def _reconcile_ground_truth_records(
     out_file: Path,
     logger: logging.Logger,
 ) -> None:
+    """Menyelaraskan label acuan record dengan dataset evaluasi."""
     eval_gt_map = {int(row["original_id"]): resolve_human_winner(row) for _, row in df_eval.iterrows()}
     records_updated = False
     for rec in records:
@@ -48,6 +59,7 @@ def _reconcile_ground_truth_records(
 
 
 def _annotate_decision_columns(records: List[Dict[str, Any]]) -> None:
+    """Menambahkan kolom hasil parsing dan identitas asli."""
     for rec in records:
         position = str(rec["position"])
         parsed = parse_decision(rec["raw_output"])
@@ -61,6 +73,25 @@ def load_and_parse_results(
     logger: logging.Logger,
     df_eval: Optional[pd.DataFrame] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, int]:
+    """Memuat JSONL output inference dan memparse keputusan.
+
+    Menghapus duplikat key ``(sample_id, prompt_id, position)`` dengan
+    mempertahankan record terakhir. Jika ``df_eval`` diberikan, label acuan yang
+    tidak sinkron akan ditulis ulang lewat berkas sementara.
+
+    Args:
+        out_file (Path): Lokasi berkas JSONL hasil inference.
+        logger (logging.Logger): Logger untuk mencatat ringkasan.
+        df_eval (Optional[pd.DataFrame]): Dataset acuan untuk rekonsiliasi label manusia.
+
+    Returns:
+        Tuple[pd.DataFrame, pd.DataFrame, int]: Tabel semua
+            record, tabel record valid, dan jumlah invalid.
+
+    Raises:
+        FileNotFoundError: Jika berkas JSONL tidak ditemukan.
+        ValueError: Jika tidak ada record valid di berkas.
+    """
     if not out_file.exists():
         raise FileNotFoundError(f"Inference output file not found: {out_file}")
 

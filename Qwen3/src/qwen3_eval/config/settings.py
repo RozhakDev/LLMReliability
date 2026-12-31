@@ -1,3 +1,9 @@
+"""Memuat pengaturan lingkungan dan konfigurasi eksperimen.
+
+Modul ini menggabungkan variabel lingkungan dari ``.env``, override argumen langsung, serta berkas YAML
+menjadi satu konfigurasi tervalidasi.
+"""
+
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,10 +26,27 @@ from qwen3_eval.config.schemas import (
 
 
 def get_package_project_dir() -> Path:
+    """Mengembalikan direktori proyek tempat ``src/`` berada."""
     return Path(__file__).resolve().parents[3]
 
 
 class RuntimeSettings(BaseSettings):
+    """Membaca variabel lingkungan runtime dari berkas ``.env``.
+
+    Attributes:
+        drive_mount_point (str): Titik mount Google Drive.
+        project_root (str): Lokasi utama penyimpanan proyek.
+        models_cache_dir (str): Lokasi cache model.
+        experiment_config_path (str): Lokasi YAML eksperimen.
+        model_config_path (str): Lokasi YAML spesifikasi model.
+        prompts_config_path (str): Lokasi YAML katalog prompt.
+        hf_secrets_file (str): Lokasi berkas kredensial JSON.
+        hf_token (str): Token akses Hugging Face.
+        log_level (str): Override level log.
+        log_timezone (str): Override zona waktu log.
+        hf_hub_disable_progress_bars (bool): Nonaktifkan progress bar unduhan Hub.
+    """
+
     model_config = SettingsConfigDict(env_file_encoding="utf-8", extra="ignore")
 
     drive_mount_point: str = Field(default="")
@@ -41,6 +64,25 @@ class RuntimeSettings(BaseSettings):
 
 @dataclass(frozen=True)
 class ExperimentConfig:
+    """Menyatukan seluruh konfigurasi aktif eksperimen.
+
+    Attributes:
+        env (RuntimeSettings): Pengaturan dari lingkungan.
+        project_dir (Path): Direktori kode paket.
+        project_root (Path): Direktori data dan output.
+        models_cache_dir (Path): Direktori cache model.
+        experiment_config_path (Path): Berkas YAML eksperimen.
+        model_config_path (Path): Berkas YAML model.
+        prompts_config_path (Path): Berkas YAML prompt.
+        workspace (WorkspaceConfig): Konfigurasi subdirektori.
+        dataset (DatasetConfig): Konfigurasi dataset.
+        evaluation (EvaluationConfig): Parameter evaluasi.
+        inference (InferenceConfig): Parameter inference.
+        logging (LoggingConfig): Konfigurasi log aktif.
+        visualization (VisualizationConfig): Konfigurasi plot.
+        artifacts (ArtifactsConfig): Nama berkas output.
+    """
+
     env: RuntimeSettings
     project_dir: Path
     project_root: Path
@@ -58,11 +100,13 @@ class ExperimentConfig:
 
 
 def _resolve_path(raw: str, base_dir: Path) -> Path:
+    """Mengubah path relatif menjadi absolut terhadap base."""
     candidate = Path(raw)
     return candidate if candidate.is_absolute() else (base_dir / candidate)
 
 
 def _find_env_file(base_dir: Path, explicit_env: Optional[Union[str, Path]]) -> Optional[Path]:
+    """Mencari berkas ``.env`` eksplisit, ``.env``, atau contoh."""
     if explicit_env is not None:
         env_path = Path(explicit_env)
         if not env_path.is_file():
@@ -81,6 +125,7 @@ def _resolve_workspace_roots(
     project_root: Optional[Union[str, Path]],
     models_cache_dir: Optional[Union[str, Path]],
 ) -> tuple[Path, Path]:
+    """Menentukan direktori proyek dan cache sesuai mount Drive."""
     drive_mount = env_cfg.drive_mount_point.strip()
     drive_mounted = bool(drive_mount) and (os.path.ismount(drive_mount) or os.path.isdir(drive_mount))
 
@@ -119,6 +164,25 @@ def load_experiment_config(
     models_cache_dir: Optional[Union[str, Path]] = None,
     project_dir: Optional[Union[str, Path]] = None,
 ) -> ExperimentConfig:
+    """Memuat dan menggabungkan konfigurasi eksperimen lengkap.
+
+    Jika argumen ``project_root`` atau ``models_cache_dir`` tidak diberikan, nilai dipilih dari variabel
+    lingkungan, berkas ``.env``, lalu nilai default lokal.
+
+    Args:
+        env_file (Optional[Union[str, Path]]): Lokasi berkas ``.env`` eksplisit.
+        config_path (Optional[Union[str, Path]]): Lokasi berkas YAML eksperimen.
+        model_config_path (Optional[Union[str, Path]]): Lokasi berkas YAML model.
+        prompts_config_path (Optional[Union[str, Path]]):
+            Lokasi berkas YAML prompt.
+        project_root (Optional[Union[str, Path]]): Override direktori data dan artefak.
+        models_cache_dir (Optional[Union[str, Path]]):
+            Override direktori cache model.
+        project_dir (Optional[Union[str, Path]]): Override direktori kode paket.
+
+    Returns:
+        ExperimentConfig: Konfigurasi eksperimen tervalidasi.
+    """
     pkg_dir = get_package_project_dir()
     os_qwen3 = os.environ.get("QWEN3_DIR", "").strip()
     resolved_project_dir = (

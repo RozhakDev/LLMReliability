@@ -1,3 +1,5 @@
+"""Menyediakan builder data sintetis dan oracle pengujian."""
+
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Sequence
@@ -14,6 +16,16 @@ def build_eval_df(
     domains: Sequence[str] = DEFAULT_TEST_DOMAINS,
     id_start: int = 100,
 ) -> Any:
+    """Membentuk DataFrame evaluasi sintetis lintas domain.
+
+    Args:
+        n_samples (int): Jumlah baris sampel.
+        domains (Sequence[str]): Daftar domain yang dirotasi.
+        id_start (int): Nilai awal ``original_id``.
+
+    Returns:
+        Any: DataFrame pandas berisi kolom standar evaluasi.
+    """
     import pandas as pd
 
     return pd.DataFrame(
@@ -40,6 +52,7 @@ def make_pred_row(
     logical_dec: int,
     logical_hum: int,
 ) -> Dict[str, object]:
+    """Membentuk satu baris prediksi sintetis hasil parsing."""
     return {
         "sample_id": sample_id,
         "domain": domain,
@@ -57,6 +70,17 @@ def build_oracle_predictions_df(
     prompts: Sequence[str] = ("P1", "P2", "P3"),
     domain: str = "logic",
 ) -> Any:
+    """Membentuk prediksi oracle untuk uji sifat bias posisi.
+
+    Args:
+        n_samples (int): Jumlah sampel unik.
+        mode (OracleMode): Pola keputusan oracle.
+        prompts (Sequence[str]): Daftar ID prompt.
+        domain (str): Nama domain seluruh baris.
+
+    Returns:
+        Any: DataFrame prediksi sesuai mode oracle yang dipilih.
+    """
     import pandas as pd
 
     rows: List[Dict[str, object]] = []
@@ -101,6 +125,16 @@ def write_synthetic_jsonl_records(
     perfect: bool = False,
     use_exact_human_pref: bool = True,
 ) -> None:
+    """Menulis berkas JSONL output inference sintetis.
+
+    Args:
+        out_file (Path): Lokasi berkas JSONL output.
+        df_eval (Any): Dataset evaluasi sumber tugas.
+        seed (int): Seed acak untuk simulasi keputusan.
+        invalid_every (int): Sisipkan output invalid tiap N baris jika bernilai lebih dari nol.
+        perfect (bool): Jika True, keputusan selalu sesuai acuan.
+        use_exact_human_pref (bool): Jika False, label manusia selalu ditulis sebagai ``A``.
+    """
     import numpy as np
 
     rng = np.random.default_rng(seed)

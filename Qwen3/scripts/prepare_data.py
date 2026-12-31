@@ -1,3 +1,5 @@
+"""Menjalankan CLI penyiapan dataset evaluasi."""
+
 import argparse
 import sys
 from pathlib import Path
@@ -13,6 +15,14 @@ from qwen3_eval.utils.logger import close_logger_handlers, setup_logger
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    """Memproses argumen CLI dan menyiapkan dataset evaluasi.
+
+    Args:
+        argv (Optional[list[str]]): Daftar argumen CLI opsional; memakai ``sys.argv`` jika kosong.
+
+    Returns:
+        int: Exit code (``0`` jika berhasil).
+    """
     parser = argparse.ArgumentParser(description="Prepare Silver IndoPref evaluation dataset for Qwen3.")
     parser.add_argument("--env-file", type=str, default=None, help="Path to .env file.")
     parser.add_argument("--config", type=str, default=None, help="Path to experiment.yaml.")

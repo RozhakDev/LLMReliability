@@ -1,3 +1,5 @@
+"""Menyusun ringkasan profil dan tabel pratinjau dataset."""
+
 from typing import Dict, List, Optional, Tuple
 
 import pandas as pd
@@ -15,6 +17,7 @@ _DOMAIN_DIST_COLUMNS = [
 
 
 def _resolve_winner_series(df_eval: pd.DataFrame) -> pd.Series:
+    """Mengambil ``Series`` label pemenang manusia tiap baris."""
     if df_eval.empty:
         return pd.Series(dtype=str)
     return df_eval.apply(resolve_human_winner, axis=1)
@@ -24,6 +27,15 @@ def compute_domain_stats(
     df_eval: pd.DataFrame,
     ascending: bool = False,
 ) -> pd.DataFrame:
+    """Menghitung jumlah sampel dan proporsi preferensi per domain.
+
+    Args:
+        df_eval (pd.DataFrame): Dataset evaluasi.
+        ascending (bool): Arah pengurutan jumlah sampel.
+
+    Returns:
+        pd.DataFrame: Tabel statistik berisi kolom ``domain``, ``count``, ``share_pct``, ``a_pct``, dan ``b_pct``.
+    """
     if df_eval.empty or "domain" not in df_eval.columns:
         return pd.DataFrame(columns=["domain", "count", "share_pct", "a_pct", "b_pct"])
 
@@ -48,6 +60,16 @@ def build_preprocessing_summary(
     paths: ExperimentPaths,
     config: Optional[ExperimentConfig] = None,
 ) -> pd.DataFrame:
+    """Menyusun ringkasan prapemrosesan dan keseimbangan label.
+
+    Args:
+        df_eval (pd.DataFrame): Dataset evaluasi bersih.
+        paths (ExperimentPaths): Lokasi berkas data mentah.
+        config (Optional[ExperimentConfig]): Konfigurasi aktif; memakai ``paths.config`` jika kosong.
+
+    Returns:
+        pd.DataFrame: Tabel metrik pemeriksaan dataset dengan kolom ``Stage / Check`` dan ``Value``.
+    """
     cfg = config or paths.config
     req_cols = list(cfg.dataset.required_columns)
     txt_cols = [c for c in cfg.dataset.text_columns if c in df_eval.columns]
@@ -104,6 +126,14 @@ def build_preprocessing_summary(
 
 
 def build_domain_distribution(df_eval: pd.DataFrame) -> pd.DataFrame:
+    """Menyusun tabel distribusi domain terformat untuk tampilan.
+
+    Args:
+        df_eval (pd.DataFrame): Dataset evaluasi.
+
+    Returns:
+        pd.DataFrame: Tabel distribusi jumlah sampel dan persentase label manusia yang dibulatkan dua desimal.
+    """
     stats = compute_domain_stats(df_eval, ascending=False)
     if stats.empty:
         return pd.DataFrame(columns=_DOMAIN_DIST_COLUMNS)
@@ -129,6 +159,17 @@ def build_sample_overview_table(
     max_chars: int = 110,
     dataset_config: Optional[DatasetConfig] = None,
 ) -> pd.DataFrame:
+    """Menyusun pratinjau ringkas beberapa baris awal dataset.
+
+    Args:
+        df_eval (pd.DataFrame): Dataset evaluasi.
+        n_rows (int): Jumlah baris yang ditampilkan.
+        max_chars (int): Batas karakter tiap kolom teks.
+        dataset_config (Optional[DatasetConfig]): Konfigurasi kolom dataset opsional.
+
+    Returns:
+        pd.DataFrame: Tabel pratinjau dengan teks dibatasi ``max_chars``.
+    """
     ds_cfg = dataset_config or load_experiment_config().dataset
     cols = [c for c in ds_cfg.required_columns if c in df_eval.columns]
     preview = df_eval[cols].head(max(n_rows, 1)).copy()
@@ -141,6 +182,21 @@ def build_sample_overview_table(
 
 
 def build_sample_detail_table(df_eval: pd.DataFrame, row_index: int = 0) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Menyusun tabel atribut dan isi penuh satu sampel data.
+
+    Indeks di luar rentang akan disesuaikan ke baris pertama atau terakhir yang tersedia.
+
+    Args:
+        df_eval (pd.DataFrame): Dataset evaluasi.
+        row_index (int): Posisi baris yang akan diperiksa.
+
+    Returns:
+        Tuple[pd.DataFrame, pd.DataFrame]: Pasangan tabel
+            ringkasan atribut dan tabel teks lengkap.
+
+    Raises:
+        ValueError: Jika ``df_eval`` kosong.
+    """
     if df_eval.empty:
         raise ValueError("df_eval must not be empty.")
     safe_idx = min(max(row_index, 0), len(df_eval) - 1)

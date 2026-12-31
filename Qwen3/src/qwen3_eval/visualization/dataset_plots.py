@@ -1,3 +1,5 @@
+"""Membuat grafik distribusi domain dan keseimbangan label."""
+
 import logging
 from pathlib import Path
 from typing import Optional
@@ -21,6 +23,7 @@ _MIN_SEGMENT_LABEL_PCT = 14.0
 
 
 def _build_balance_frame(dom_stats: pd.DataFrame, df_eval: pd.DataFrame) -> pd.DataFrame:
+    """Menggabungkan proporsi label per domain dan keseluruhan."""
     sides = df_eval.apply(resolve_human_winner, axis=1)
     overall_a = float((sides == "A").mean() * 100.0)
     overall_row = pd.DataFrame(
@@ -35,6 +38,7 @@ def _draw_domain_lollipop_panel(
     total: int,
     dataset_name: str,
 ) -> None:
+    """Menggambar lollipop chart jumlah sampel tiap domain."""
     y_dom = np.arange(len(dom_stats))
     mean_dom = float(dom_stats["count"].mean())
     max_dom = float(dom_stats["count"].max())
@@ -68,6 +72,7 @@ def _draw_domain_lollipop_panel(
 
 
 def _draw_preference_balance_panel(ax: plt.Axes, balance_df: pd.DataFrame, n_domains: int) -> None:
+    """Menggambar stacked bar 100% keseimbangan label acuan."""
     y_bal = np.arange(len(balance_df))
     ax.barh(
         y_bal,
@@ -132,6 +137,16 @@ def plot_dataset_profile(
     show_inline: bool = False,
     dataset_name: Optional[str] = None,
 ) -> None:
+    """Mengekspor grafik distribusi domain dan keseimbangan label.
+
+    Args:
+        df_eval (pd.DataFrame): Dataset evaluasi.
+        results_dir (Path): Direktori penyimpanan grafik.
+        logger (logging.Logger): Logger untuk mencatat ekspor.
+        dpi (Optional[int]): Resolusi ekspor PNG opsional.
+        show_inline (bool): Tampilkan grafik setelah disimpan.
+        dataset_name (Optional[str]): Nama tampilan dataset untuk judul panel; default dari konfigurasi aktif.
+    """
     dom_stats = compute_domain_stats(df_eval, ascending=True)
     if dom_stats.empty:
         logger.warning("plot_skip | figure=dataset_profile | reason=empty_dataset")

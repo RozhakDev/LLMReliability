@@ -1,3 +1,9 @@
+"""Menyediakan pemuatan template, format chat, dan inspeksi.
+
+Package ini mencakup penyusunan pesan system dan user, penerapan template chat tokenizer, serta tabel
+pratinjau variasi prompt dan urutan posisi.
+"""
+
 from qwen3_eval.prompts.chat_formatter import (
     build_chat_messages,
     format_chat_text,

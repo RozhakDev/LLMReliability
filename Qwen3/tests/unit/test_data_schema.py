@@ -1,3 +1,5 @@
+"""Menguji aturan validasi skema dataset evaluasi."""
+
 import logging
 from typing import Callable
 
@@ -15,6 +17,7 @@ def test_validate_dataset_schema_accepts_valid_df(
     qwen3_config: ExperimentConfig,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan DataFrame lengkap dan bersih lolos validasi."""
     df = make_eval_df(4)
     assert validate_dataset_schema(df, test_logger, dataset_config=qwen3_config.dataset) is True
 
@@ -24,6 +27,7 @@ def test_validate_dataset_schema_rejects_missing_column(
     qwen3_config: ExperimentConfig,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan data tanpa kolom wajib gagal validasi."""
     df = make_eval_df(3).drop(columns=["actual_score"])
     assert validate_dataset_schema(df, test_logger, dataset_config=qwen3_config.dataset) is False
 
@@ -33,6 +37,7 @@ def test_validate_dataset_schema_rejects_null_values(
     qwen3_config: ExperimentConfig,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan nilai null pada kolom wajib ditolak."""
     df = make_eval_df(3)
     df.loc[1, "domain"] = None
     assert validate_dataset_schema(df, test_logger, dataset_config=qwen3_config.dataset) is False
@@ -46,6 +51,7 @@ def test_validate_dataset_schema_rejects_blank_text(
     caplog: pytest.LogCaptureFixture,
     text_col: str,
 ) -> None:
+    """Memastikan kolom teks berisi spasi kosong saja ditolak."""
     df = make_eval_df(3)
     df.loc[0, text_col] = "   \t\n"
     with caplog.at_level(logging.ERROR, logger=test_logger.name):
@@ -57,6 +63,7 @@ def test_validate_dataset_schema_accepts_empty_df_and_custom_columns(
     qwen3_config: ExperimentConfig,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan tabel kosong dan override kolom tetap valid."""
     empty_df = pd.DataFrame(columns=list(qwen3_config.dataset.required_columns))
     assert validate_dataset_schema(empty_df, test_logger, dataset_config=qwen3_config.dataset) is True
 

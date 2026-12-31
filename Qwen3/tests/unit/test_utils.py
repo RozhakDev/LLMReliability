@@ -1,3 +1,5 @@
+"""Menguji utilitas logger, pembersihan cache, dan memori GPU."""
+
 import logging
 from pathlib import Path
 from unittest.mock import patch
@@ -16,6 +18,7 @@ def test_setup_logger_creates_dated_run_log_and_delayed_error_log(
     tmp_path: Path,
     qwen3_config: ExperimentConfig,
 ) -> None:
+    """Memastikan log error baru dibuat saat terjadi error."""
     logs_dir = tmp_path / "logs"
 
     ok_logger = setup_logger("test.qwen3.ok", log_dir=logs_dir, run_name="qwen_ok", logging_config=qwen3_config.logging)
@@ -50,6 +53,7 @@ def test_setup_logger_sanitizes_run_name_against_path_traversal(
     tmp_path: Path,
     qwen3_config: ExperimentConfig,
 ) -> None:
+    """Memastikan nama run disaring dari karakter path traversal."""
     logs_dir = tmp_path / "logs"
     logger = setup_logger(
         "test.qwen3.sanitize",
@@ -70,6 +74,7 @@ def test_cleanup_hf_model_cache_removes_hub_and_xet_dirs(
     monkeypatch: pytest.MonkeyPatch,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan penghapusan cache mencakup folder Hub dan xet."""
     fake_home = tmp_path / "home"
     monkeypatch.setattr(Path, "home", lambda: fake_home)
 
@@ -94,6 +99,7 @@ def test_cleanup_hf_model_cache_survives_oserror_gracefully(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan kegagalan hapus direktori hanya mencatat warning."""
     fake_home = tmp_path / "home"
     monkeypatch.setattr(Path, "home", lambda: fake_home)
 
@@ -113,6 +119,7 @@ def test_cleanup_hf_model_cache_survives_oserror_gracefully(
 def test_setup_logger_respects_log_timezone_env_when_config_absent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Memastikan zona waktu dibaca dari variabel lingkungan."""
     monkeypatch.setenv("LOG_TIMEZONE", "Asia/Jakarta")
     boot_logger = setup_logger("test.qwen3.tz_env")
     try:
@@ -128,6 +135,7 @@ def test_purge_other_hf_caches_keeps_active_qwen3_and_removes_stale_and_xet(
     monkeypatch: pytest.MonkeyPatch,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan hanya cache aktif dan dataset yang disimpan."""
     fake_home = tmp_path / "home"
     monkeypatch.setattr(Path, "home", lambda: fake_home)
 
@@ -154,4 +162,5 @@ def test_purge_other_hf_caches_keeps_active_qwen3_and_removes_stale_and_xet(
 
 
 def test_clear_gpu_memory_runs_safely(test_logger: logging.Logger) -> None:
+    """Memastikan pembersihan memori tidak gagal tanpa GPU."""
     clear_gpu_memory(logger=test_logger)

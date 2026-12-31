@@ -1,3 +1,5 @@
+"""Menyusun pesan chat dan tokenisasi input LLM."""
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
@@ -12,6 +14,17 @@ def build_chat_messages(
     system_prompt: Optional[str] = None,
     prompts_config_path: Optional[Union[str, Path]] = None,
 ) -> List[Dict[str, str]]:
+    """Membentuk daftar pesan chat berformat role dan content.
+
+    Args:
+        user_prompt (str): Teks instruksi evaluasi pengguna.
+        system_prompt (Optional[str]): System prompt khusus; memakai konfigurasi default jika kosong.
+        prompts_config_path (Optional[Union[str, Path]]): Lokasi berkas YAML prompt opsional.
+
+    Returns:
+        List[Dict[str, str]]: Daftar berisi pesan ``system``
+            dan ``user``.
+    """
     sys_msg = system_prompt if system_prompt is not None else get_system_prompt(prompts_config_path)
     return [
         {"role": "system", "content": sys_msg},
@@ -25,6 +38,20 @@ def format_chat_text(
     spec: ModelSpec,
     prompts_config_path: Optional[Union[str, Path]] = None,
 ) -> str:
+    """Menerapkan template chat tokenizer ke prompt evaluasi.
+
+    Apabila ``spec.use_enable_thinking_flag`` bernilai True, parameter ``enable_thinking=False`` dikirim
+    ke tokenizer dan otomatis dihapus jika tokenizer tidak mendukung argumen itu.
+
+    Args:
+        tokenizer (Any): Tokenizer dengan ``apply_chat_template``.
+        user_prompt (str): Teks prompt pengguna.
+        spec (ModelSpec): Spesifikasi model aktif.
+        prompts_config_path (Optional[Union[str, Path]]): Lokasi berkas YAML prompt opsional.
+
+    Returns:
+        str: Teks akhir siap ditokenisasi.
+    """
     messages = build_chat_messages(
         user_prompt,
         prompts_config_path=prompts_config_path,
@@ -51,6 +78,21 @@ def prepare_model_inputs(
     device: Union[torch.device, str],
     prompts_config_path: Optional[Union[str, Path]] = None,
 ) -> Dict[str, torch.Tensor]:
+    """Mengubah prompt ke token dan memindahkan ke perangkat.
+
+    Field ``token_type_ids`` dan ``return_token_type_ids`` dibuang
+    agar kompatibel dengan pemanggilan ``generate()``.
+
+    Args:
+        tokenizer (Any): Tokenizer model aktif.
+        user_prompt (str): Teks prompt pengguna.
+        spec (ModelSpec): Spesifikasi model aktif.
+        device (Union[torch.device, str]): Perangkat tujuan.
+        prompts_config_path (Optional[Union[str, Path]]): Lokasi berkas YAML prompt opsional.
+
+    Returns:
+        Dict[str, torch.Tensor]: Tensor input siap inference.
+    """
     formatted_text = format_chat_text(
         tokenizer,
         user_prompt,

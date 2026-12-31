@@ -1,3 +1,5 @@
+"""Menyediakan analisis panjang respons dan contoh kasus flip."""
+
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -17,6 +19,7 @@ _VERBOSITY_COLUMNS = [
 
 
 def _clean_preview(text: str, max_chars: int = 160) -> str:
+    """Merapikan spasi dan memotong teks pratinjau."""
     compact = re.sub(r"\s+", " ", str(text)).strip()
     if len(compact) <= max_chars:
         return compact
@@ -24,6 +27,7 @@ def _clean_preview(text: str, max_chars: int = 160) -> str:
 
 
 def _summarize_length_preference(label: str, sub: pd.DataFrame, choice_col: str) -> Dict[str, object]:
+    """Menghitung persentase pemilihan respons panjang dan pendek."""
     longer_pct = float((sub[choice_col] == sub["longer_choice"]).mean() * 100.0)
     chosen_len = np.where(sub[choice_col] == 1, sub["len_1"], sub["len_2"])
     return {
@@ -40,6 +44,18 @@ def compute_verbosity_analysis_table(
     df_eval: Optional[pd.DataFrame],
     prompts: Optional[Sequence[str]] = None,
 ) -> pd.DataFrame:
+    """Menganalisis kecenderungan memilih jawaban lebih panjang.
+
+    Sampel dengan panjang kedua respons yang sama dikecualikan dari perhitungan.
+
+    Args:
+        df_valid (pd.DataFrame): Baris prediksi valid.
+        df_eval (Optional[pd.DataFrame]): Dataset berisi teks ``response_1`` dan ``response_2``.
+        prompts (Optional[Sequence[str]]): Daftar ID prompt.
+
+    Returns:
+        pd.DataFrame: Perbandingan preferensi panjang respons untuk acuan manusia, tiap prompt, dan keseluruhan.
+    """
     if df_valid.empty or df_eval is None or df_eval.empty:
         return pd.DataFrame(columns=_VERBOSITY_COLUMNS)
     if not {"original_id", "response_1", "response_2"}.issubset(set(df_eval.columns)):
@@ -81,6 +97,7 @@ def _build_sample_decision_matrix(
     df_eval: Optional[pd.DataFrame],
     cond_cols: Sequence[str],
 ) -> pd.DataFrame:
+    """Menyusun matriks keputusan per sampel lintas kondisi."""
     work = df_valid.copy()
     work["cond"] = work["prompt_id"].astype(str) + "_" + work["position"].astype(str)
     piv = work.pivot_table(index="sample_id", columns="cond", values="logical_decision", aggfunc="first")
@@ -120,6 +137,7 @@ def _select_flip_case_groups(
     positions: Tuple[str, ...],
     limit: int,
 ) -> List[Tuple[str, pd.DataFrame]]:
+    """Memilih contoh primacy, recency, dan prompt flip terpendek."""
     pos_a = positions[0]
     pos_b = positions[1] if len(positions) > 1 else None
     primacy_hits = pd.Series(0, index=table.index, dtype=int)
@@ -161,6 +179,7 @@ def _serialize_flip_case_rows(
     cond_cols: Sequence[str],
     columns: Sequence[str],
 ) -> pd.DataFrame:
+    """Memformat kelompok kasus flip menjadi tabel akhir."""
     rows: List[Dict[str, object]] = []
     for case_type, sub in selected_groups:
         for _, rec in sub.iterrows():
@@ -186,6 +205,18 @@ def extract_flip_case_examples(
     positions: Optional[Sequence[str]] = None,
     max_per_category: int = 3,
 ) -> pd.DataFrame:
+    """Mengekstrak contoh kasus dengan teks input terpendek.
+
+    Args:
+        df_valid (pd.DataFrame): Baris prediksi valid.
+        df_eval (Optional[pd.DataFrame]): Dataset berisi teks input dan respons untuk pratinjau.
+        prompts (Optional[Sequence[str]]): Daftar ID prompt.
+        positions (Optional[Sequence[str]]): Daftar posisi.
+        max_per_category (int): Batas contoh per kategori flip.
+
+    Returns:
+        pd.DataFrame: Tabel contoh kasus primacy flip, recency flip, dan prompt flip.
+    """
     params = resolve_eval_params(prompts=prompts, positions=positions)
     cond_cols = [f"{p}_{pos}" for p in params.prompts for pos in params.positions]
     columns = [

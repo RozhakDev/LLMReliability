@@ -1,3 +1,5 @@
+"""Menyediakan utilitas presisi, status perangkat, dan VRAM."""
+
 import gc
 import logging
 import shutil
@@ -10,6 +12,17 @@ from qwen3_eval.utils.cache import log_top_disk_consumers
 
 
 def resolve_torch_dtype(logger: logging.Logger) -> torch.dtype:
+    """Menentukan dtype tensor sesuai kemampuan GPU.
+
+    Memilih ``bfloat16`` dan mengaktifkan TF32 apabila GPU mendukungnya;
+    jika tidak, kembali ke ``float16``.
+
+    Args:
+        logger (logging.Logger): Logger untuk mencatat konfigurasi.
+
+    Returns:
+        torch.dtype: dtype yang dipilih.
+    """
     bf16_supported = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
     selected_dtype = torch.bfloat16 if bf16_supported else torch.float16
 
@@ -31,6 +44,17 @@ def log_hardware_status(
     min_vram_gb: float = 0.0,
     min_disk_gb: float = 0.0,
 ) -> None:
+    """Mencatat kondisi VRAM GPU dan ruang disk yang tersedia.
+
+    Mencatat warning jika VRAM atau ruang disk berada di bawah ambang minimum serta mencantumkan
+    direktori terbesar saat ruang disk menipis.
+
+    Args:
+        logger (logging.Logger): Logger untuk mencatat status.
+        cache_dir (Optional[Path]): Direktori disk yang dicek.
+        min_vram_gb (float): Ambang minimum VRAM dalam GB.
+        min_disk_gb (float): Ambang minimum disk dalam GB.
+    """
     if torch.cuda.is_available():
         device_name = torch.cuda.get_device_name(0)
         free_bytes, total_bytes = torch.cuda.mem_get_info(0)
@@ -57,6 +81,11 @@ def log_hardware_status(
 
 
 def clear_gpu_memory(logger: Optional[logging.Logger] = None) -> None:
+    """Membersihkan cache CUDA dan memori yang tidak terpakai.
+
+    Args:
+        logger (Optional[logging.Logger]): Logger opsional untuk mencatat sisa alokasi VRAM.
+    """
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.synchronize()

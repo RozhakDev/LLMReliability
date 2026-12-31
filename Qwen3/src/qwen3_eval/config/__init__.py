@@ -1,3 +1,9 @@
+"""Menyediakan konfigurasi, validasi skema, dan bootstrap.
+
+Package ini mencakup pembacaan berkas YAML dan lingkungan, pengelolaan path direktori, autentikasi
+layanan eksternal, serta definisi skema konfigurasi eksperimen.
+"""
+
 from qwen3_eval.config.model_config import load_model_spec
 from qwen3_eval.config.paths import ExperimentPaths
 from qwen3_eval.config.runtime import (

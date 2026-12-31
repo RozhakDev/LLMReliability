@@ -1,3 +1,5 @@
+"""Menjaga kualitas statis kode, notebook, dan konfigurasi uji."""
+
 import ast
 import io
 import json
@@ -21,6 +23,7 @@ _EN_DASH = "\u2013"
 
 
 def test_src_package_has_no_hardcoded_paths_or_models(project_dir: Path) -> None:
+    """Memastikan paket sumber bebas path dan ID model hardcoded."""
     forbidden = (
         "/content/drive",
         "davidanugraha/IndoPref",
@@ -68,10 +71,10 @@ def test_src_package_has_no_hardcoded_paths_or_models(project_dir: Path) -> None
     assert not offenders, f"Hardcoded config, path, or model literals found: {offenders}"
 
 
-def test_no_unused_imports_docstrings_or_hash_comments(project_dir: Path) -> None:
+def test_no_unused_imports_or_hash_comments(project_dir: Path) -> None:
+    """Memastikan tidak ada komentar ``#`` dan import tak terpakai."""
     unused = []
     comments = []
-    docstrings = []
     for py_file in sorted(project_dir.rglob("*.py")):
         rel = str(py_file.relative_to(project_dir))
         with py_file.open("r", encoding="utf-8") as handle:
@@ -80,16 +83,6 @@ def test_no_unused_imports_docstrings_or_hash_comments(project_dir: Path) -> Non
                     comments.append((rel, tok.start[0], tok.string))
 
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-                if (
-                    node.body
-                    and isinstance(node.body[0], ast.Expr)
-                    and isinstance(node.body[0].value, ast.Constant)
-                    and isinstance(node.body[0].value.value, str)
-                ):
-                    docstrings.append((rel, node.body[0].lineno))
-
         if py_file.name == "__init__.py":
             continue
         imported = {}
@@ -106,11 +99,11 @@ def test_no_unused_imports_docstrings_or_hash_comments(project_dir: Path) -> Non
                 unused.append((rel, lineno, name))
 
     assert not comments, f"Hash comments found: {comments}"
-    assert not docstrings, f"Docstrings found: {docstrings}"
     assert not unused, f"Unused imports found: {unused}"
 
 
 def test_no_print_banners_comments_or_slop_in_code_and_notebook(project_dir: Path) -> None:
+    """Memastikan bebas print, dekorasi, emoji, dan komentar."""
     issues = []
     py_targets = sorted(
         list((project_dir / "src").rglob("*.py"))
@@ -167,6 +160,7 @@ def test_no_print_banners_comments_or_slop_in_code_and_notebook(project_dir: Pat
 
 
 def test_no_silent_skip_or_importorskip_in_tests(project_dir: Path) -> None:
+    """Memastikan tidak ada penanda skip pada fungsi pengujian."""
     forbidden_attrs = {"importorskip", "skip", "skipif"}
     offenders = []
     for py_file in sorted((project_dir / "tests").rglob("*.py")):
@@ -190,6 +184,7 @@ def test_no_silent_skip_or_importorskip_in_tests(project_dir: Path) -> None:
 
 
 def test_no_unimported_src_modules_or_unused_locals(project_dir: Path) -> None:
+    """Memastikan seluruh modul diimpor dan lokal terpakai."""
     py_files = sorted(project_dir.rglob("*.py"))
     corpus = {p.relative_to(project_dir).as_posix(): p.read_text(encoding="utf-8") for p in py_files}
     nb_path = project_dir / "01_Qwen3_Evaluation_Runner.ipynb"
@@ -253,6 +248,7 @@ def test_no_unimported_src_modules_or_unused_locals(project_dir: Path) -> None:
 
 
 def test_all_logger_messages_follow_structured_format_and_exact_args(project_dir: Path) -> None:
+    """Memastikan pesan log mengikuti pola format dan jumlah argumen cocok."""
     targets = sorted(list((project_dir / "src").rglob("*.py")) + list((project_dir / "scripts").rglob("*.py")))
     errors = []
     for py_file in targets:
@@ -278,6 +274,7 @@ def test_all_logger_messages_follow_structured_format_and_exact_args(project_dir
 
 
 def test_config_and_logger_imports_do_not_eagerly_load_heavy_ml_libs(project_dir: Path) -> None:
+    """Memastikan impor modul konfigurasi dan log bebas library ML."""
     src_dir = str(project_dir / "src")
     code = (
         f"import sys; sys.path.insert(0, {src_dir!r}); "
@@ -293,6 +290,7 @@ def test_config_and_logger_imports_do_not_eagerly_load_heavy_ml_libs(project_dir
 
 
 def test_no_dead_private_definitions_in_src_or_scripts(project_dir: Path) -> None:
+    """Memastikan tidak ada fungsi atau class privat tak terpakai."""
     targets = sorted(list((project_dir / "src").rglob("*.py")) + list((project_dir / "scripts").rglob("*.py")))
     corpus = {p.relative_to(project_dir).as_posix(): p.read_text(encoding="utf-8") for p in targets}
     dead = []
@@ -311,6 +309,7 @@ def test_no_dead_private_definitions_in_src_or_scripts(project_dir: Path) -> Non
 
 
 def test_all_python_lines_within_pep8_limit(project_dir: Path) -> None:
+    """Memastikan seluruh baris kode tidak melebihi 120 karakter."""
     targets = sorted(
         list((project_dir / "src").rglob("*.py"))
         + list((project_dir / "scripts").rglob("*.py"))

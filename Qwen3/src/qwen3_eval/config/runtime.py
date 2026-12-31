@@ -1,3 +1,9 @@
+"""Menyiapkan lingkungan runtime sebelum eksperimen berjalan.
+
+Modul ini menangani mount Google Drive, autentikasi token Hugging Face, konfigurasi
+variabel cache, serta pembuatan direktori kerja dasar.
+"""
+
 import json
 import logging
 import os
@@ -16,6 +22,15 @@ from qwen3_eval.config.settings import ExperimentConfig, load_experiment_config
 
 
 def mount_google_drive(mount_point: str, logger: Optional[logging.Logger] = None) -> bool:
+    """Menghubungkan (mount) Google Drive saat di Colab.
+
+    Args:
+        mount_point (str): Titik mount tujuan Google Drive.
+        logger (Optional[logging.Logger]): Logger opsional.
+
+    Returns:
+        bool: True jika mount berhasil atau sudah tersedia, False jika di luar Colab atau titik mount kosong.
+    """
     if colab_drive is None or not mount_point:
         return False
     if not (os.path.ismount(mount_point) or os.path.isdir(os.path.join(mount_point, "MyDrive"))):
@@ -26,6 +41,7 @@ def mount_google_drive(mount_point: str, logger: Optional[logging.Logger] = None
 
 
 def _read_token_from_secrets_file(secrets_path: str, logger: Optional[logging.Logger]) -> str:
+    """Membaca token ``HF_TOKEN`` dari berkas kredensial JSON."""
     if not secrets_path:
         return ""
     path = Path(secrets_path)
@@ -47,6 +63,19 @@ def authenticate_huggingface(
     explicit_token: str = "",
     logger: Optional[logging.Logger] = None,
 ) -> bool:
+    """Login ke Hugging Face Hub menggunakan token tersedia.
+
+    Prioritas sumber token: parameter eksplisit, berkas JSON kredensial,
+    secret Colab, lalu variabel lingkungan ``HF_TOKEN``.
+
+    Args:
+        secrets_path (str): Lokasi berkas kredensial JSON.
+        explicit_token (str): Token akses yang diberikan langsung.
+        logger (Optional[logging.Logger]): Logger opsional.
+
+    Returns:
+        bool: True jika login berhasil, False jika gagal atau token tidak tersedia.
+    """
     token = explicit_token.strip()
     if not token:
         token = _read_token_from_secrets_file(secrets_path, logger)
@@ -84,6 +113,12 @@ def authenticate_huggingface(
 
 
 def configure_hf_cache_env(models_cache_dir: Path, disable_progress_bars: bool = True) -> None:
+    """Mengatur variabel lingkungan cache Hugging Face.
+
+    Args:
+        models_cache_dir (Path): Direktori induk cache lokal.
+        disable_progress_bars (bool): Jika True, menonaktifkan progress bar unduhan.
+    """
     os.environ["HF_HOME"] = str(models_cache_dir)
     os.environ["HF_HUB_CACHE"] = str(models_cache_dir / "hub")
     os.environ["HF_DATASETS_CACHE"] = str(models_cache_dir / "datasets")
@@ -102,6 +137,25 @@ def bootstrap_environment(
     authenticate_hf: bool = True,
     logger: Optional[logging.Logger] = None,
 ) -> Tuple[ExperimentConfig, ExperimentPaths]:
+    """Menyiapkan konfigurasi, direktori, cache, dan autentikasi.
+
+    Jika Google Drive baru di-mount dan ``config`` belum diberikan, konfigurasi dimuat ulang agar lokasi
+    proyek di Google Drive ikut terbaca.
+
+    Args:
+        config (Optional[ExperimentConfig]): Konfigurasi yang sudah dimuat sebelumnya.
+        env_file (Optional[Union[str, Path]]): Lokasi berkas ``.env``.
+        config_path (Optional[Union[str, Path]]): Lokasi berkas YAML konfigurasi eksperimen.
+        project_root (Optional[Union[str, Path]]): Override direktori utama penyimpanan.
+        models_cache_dir (Optional[Union[str, Path]]):
+            Override direktori cache model.
+        authenticate_hf (bool): Jika True, menjalankan login Hugging Face Hub.
+        logger (Optional[logging.Logger]): Logger opsional.
+
+    Returns:
+        Tuple[ExperimentConfig, ExperimentPaths]: Pasangan
+            konfigurasi aktif dan ``ExperimentPaths`` aktif.
+    """
     cfg = config or load_experiment_config(
         env_file=env_file,
         config_path=config_path,

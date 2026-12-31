@@ -1,3 +1,9 @@
+"""Menjalankan inference model dengan checkpointing dan resume.
+
+Modul ini mengelola pemuatan model, eksekusi tugas berurutan ke berkas JSONL secara bertahap, pencatatan
+progres serta ETA, dan pembersihan memori VRAM maupun cache model setelah selesai.
+"""
+
 import gc
 import json
 import logging
@@ -22,6 +28,8 @@ from qwen3_eval.utils.gpu import clear_gpu_memory, log_hardware_status, resolve_
 
 @dataclass(frozen=True)
 class _InferenceRuntime:
+    """Menyimpan konteks runtime untuk satu sesi inference."""
+
     model: Any
     tokenizer: Any
     spec: ModelSpec
@@ -39,6 +47,7 @@ def _resolve_run_settings(
     cleanup_cache_after: Optional[bool],
     max_tasks: Optional[int],
 ) -> Tuple[int, int, bool, int]:
+    """Menentukan dan memvalidasi parameter eksekusi inference."""
     if max_tasks is not None and max_tasks < 1:
         raise ValueError(f"max_tasks must be >= 1 when specified, got {max_tasks}.")
     inf = cfg.inference
@@ -53,6 +62,7 @@ def _resolve_run_settings(
 
 
 def _run_single_task(task: Dict[str, Any], runtime: _InferenceRuntime) -> Dict[str, Any]:
+    """Menjalankan inference satu tugas dan menyusun record."""
     row = task["row"]
     position = str(task["position"])
     resp_a, resp_b, current_human = order_candidates(row, position)
@@ -113,6 +123,7 @@ def _execute_pending_tasks(
     gc_every: int,
     logger: logging.Logger,
 ) -> None:
+    """Menjalankan daftar tugas tertunda dan menulis ke JSONL."""
     step, session_start = already_done, time.time()
     with torch.no_grad():
         for idx, task in enumerate(pending, start=1):
@@ -157,6 +168,26 @@ def run_inference(
     cleanup_cache_after: Optional[bool] = None,
     max_tasks: Optional[int] = None,
 ) -> Path:
+    """Menjalankan inference seluruh tugas evaluasi yang tertunda.
+
+    Hasil setiap tugas langsung ditambahkan ke berkas JSONL agar eksekusi dapat
+    dilanjutkan kembali jika terputus. Cache model hanya dihapus jika
+    ``cleanup_cache_after`` aktif dan seluruh kombinasi tugas telah selesai.
+
+    Args:
+        spec (ModelSpec): Spesifikasi model penilai.
+        df_eval (pd.DataFrame): Dataset evaluasi bersih.
+        paths (ExperimentPaths): Lokasi direktori hasil dan cache.
+        logger (logging.Logger): Logger untuk mencatat progres.
+        config (Optional[ExperimentConfig]): Konfigurasi aktif; memakai ``paths.config`` jika kosong.
+        max_new_tokens (Optional[int]): Override batas token output model.
+        log_interval (Optional[int]): Override interval log.
+        cleanup_cache_after (Optional[bool]): Override aturan pembersihan cache model setelah selesai.
+        max_tasks (Optional[int]): Batas jumlah tugas tertunda yang dijalankan pada sesi ini.
+
+    Returns:
+        Path: Lokasi berkas JSONL output inference.
+    """
     cfg = config or paths.config
     max_toks, log_every, do_cleanup, gc_every = _resolve_run_settings(
         cfg,

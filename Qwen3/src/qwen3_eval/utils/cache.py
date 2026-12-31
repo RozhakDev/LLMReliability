@@ -1,3 +1,8 @@
+"""Mengelola pembersihan cache model dan audit disk.
+
+Modul ini hanya memakai stdlib agar dapat dijalankan tanpa mengimpor library GPU.
+"""
+
 import logging
 import shutil
 from pathlib import Path
@@ -5,10 +10,12 @@ from typing import Tuple
 
 
 def _hf_repo_folder(hf_id: str) -> str:
+    """Membentuk nama folder cache model sesuai konvensi Hub."""
     return f"models--{hf_id.replace('/', '--')}"
 
 
 def _hf_model_roots(models_cache_dir: Path) -> Tuple[Path, Path, Path]:
+    """Mengembalikan daftar direktori utama cache model lokal."""
     home_hf_dir = Path.home() / ".cache" / "huggingface"
     return (
         models_cache_dir,
@@ -18,6 +25,7 @@ def _hf_model_roots(models_cache_dir: Path) -> Tuple[Path, Path, Path]:
 
 
 def _dir_size_bytes(path: Path) -> int:
+    """Menghitung ukuran berkas atau direktori dalam byte."""
     total = 0
     try:
         if path.is_file() or path.is_symlink():
@@ -34,6 +42,13 @@ def _dir_size_bytes(path: Path) -> int:
 
 
 def log_top_disk_consumers(cache_dir: Path, logger: logging.Logger, limit: int = 5) -> None:
+    """Mencatat direktori terbesar (>= 100 MB) sebagai warning.
+
+    Args:
+        cache_dir (Path): Direktori cache utama yang dipindai.
+        logger (logging.Logger): Logger untuk mencatat hasil.
+        limit (int): Jumlah entri terbesar yang ditampilkan.
+    """
     scan_roots = (cache_dir, Path.home() / ".cache", Path("/tmp"))
     sized: list[tuple[int, Path]] = []
     for root in scan_roots:
@@ -53,6 +68,7 @@ def log_top_disk_consumers(cache_dir: Path, logger: logging.Logger, limit: int =
 
 
 def _safe_rmtree(target: Path, logger: logging.Logger) -> bool:
+    """Menghapus direktori biasa dan melewati symlink atau error IO."""
     if not target.exists() or target.is_symlink() or not target.is_dir():
         return False
     try:
@@ -68,6 +84,18 @@ def purge_other_hf_caches(
     models_cache_dir: Path,
     logger: logging.Logger,
 ) -> int:
+    """Menghapus cache model selain model aktif dan cache bantu.
+
+    Direktori yang ikut dibersihkan mencakup folder ``xet``, ``.locks``, dan cache ``pip`` lokal.
+
+    Args:
+        active_hf_id (str): ID model aktif yang dipertahankan.
+        models_cache_dir (Path): Direktori cache model utama.
+        logger (logging.Logger): Logger untuk mencatat aktivitas.
+
+    Returns:
+        int: Jumlah direktori cache yang berhasil dihapus.
+    """
     active_folder = _hf_repo_folder(active_hf_id)
     home_hf_dir = Path.home() / ".cache" / "huggingface"
     model_roots = _hf_model_roots(models_cache_dir)
@@ -111,6 +139,16 @@ def cleanup_hf_model_cache(
     models_cache_dir: Path,
     logger: logging.Logger,
 ) -> bool:
+    """Menghapus cache model tertentu beserta cache ``xet``.
+
+    Args:
+        hf_id (str): ID repositori model yang dihapus.
+        models_cache_dir (Path): Direktori cache model utama.
+        logger (logging.Logger): Logger untuk mencatat aktivitas.
+
+    Returns:
+        bool: True jika minimal satu folder cache terhapus.
+    """
     repo_folder_name = _hf_repo_folder(hf_id)
     home_hf_dir = Path.home() / ".cache" / "huggingface"
     repo_candidates = [root / repo_folder_name for root in _hf_model_roots(models_cache_dir)]

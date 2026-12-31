@@ -1,3 +1,9 @@
+"""Menyediakan paket evaluasi reliabilitas LLM.
+
+Package ini mengekspor komponen konfigurasi, bootstrap lingkungan, dan pemuatan spesifikasi model yang
+menjadi antarmuka utama pipeline evaluasi.
+"""
+
 from qwen3_eval.config import (
     ExperimentConfig,
     ExperimentPaths,

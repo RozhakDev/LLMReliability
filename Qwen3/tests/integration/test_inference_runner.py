@@ -1,3 +1,5 @@
+"""Menguji checkpointing, validasi, dan decoding runner."""
+
 import json
 import logging
 from typing import Callable
@@ -21,6 +23,7 @@ def test_runner_preserves_cache_on_partial_or_crash_and_cleans_on_completion(
     fake_tokenizer,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan cache hanya dihapus saat seluruh tugas selesai."""
     spec = load_model_spec(qwen3_config.model_config_path)
     df_eval = make_eval_df(1)
     out_file = qwen3_paths.results_dir / qwen3_config.artifacts.output_jsonl
@@ -86,6 +89,7 @@ def test_runner_rejects_non_positive_max_tasks(
     make_eval_df: Callable[[int], pd.DataFrame],
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan parameter numerik nol melempar ``ValueError``."""
     spec = load_model_spec(qwen3_config.model_config_path)
     with pytest.raises(ValueError, match="max_tasks"):
         run_inference(spec, make_eval_df(1), qwen3_paths, test_logger, config=qwen3_config, max_tasks=0)
@@ -104,6 +108,7 @@ def test_runner_enforces_greedy_decoding_token_slicing_and_skip_when_done(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan greedy decoding, slicing token, dan skip ulang."""
     spec = load_model_spec(qwen3_config.model_config_path)
     df_eval = make_eval_df(1)
     model = fake_model_factory(generated_token_ids=(99, 100))

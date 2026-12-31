@@ -1,3 +1,5 @@
+"""Menguji integrasi perhitungan metrik, tabel, dan visualisasi."""
+
 import logging
 from typing import Callable
 
@@ -39,6 +41,7 @@ pytestmark = [
 
 
 def test_bootstrap_kappa_determinism_and_constant_guard() -> None:
+    """Memastikan bootstrap kappa deterministik dan mengembalikan nol saat konstan."""
     y_true = [1, 2, 1, 2, 1, 1, 2, 2, 1, 2]
     y_pred = [1, 2, 1, 1, 1, 1, 2, 1, 1, 2]
     assert bootstrap_kappa(y_true, y_pred, n_iterations=200, seed=42) == bootstrap_kappa(
@@ -48,6 +51,7 @@ def test_bootstrap_kappa_determinism_and_constant_guard() -> None:
 
 
 def test_proportion_ci_and_paired_first_position_rate() -> None:
+    """Memastikan perhitungan CI Wald dan rasio slot pertama."""
     assert compute_proportion_ci(75.0, 0) == (0.0, 0.0, 0.0)
     lo, hi, margin = compute_proportion_ci(50.0, 100)
     assert pytest.approx(margin, abs=1e-4) == 9.8
@@ -84,6 +88,7 @@ def test_proportion_ci_and_paired_first_position_rate() -> None:
 
 
 def test_positional_metrics_handles_missing_ba_column() -> None:
+    """Memastikan data tanpa urutan BA mengembalikan nilai default."""
     df_only_ab = pd.DataFrame(
         [
             {
@@ -121,6 +126,7 @@ def _make_pred_row(
     logical_dec: int,
     logical_hum: int,
 ) -> dict[str, object]:
+    """Membentuk satu baris prediksi sintetis untuk uji tabel."""
     return {
         "sample_id": sample_id,
         "domain": domain,
@@ -133,6 +139,7 @@ def _make_pred_row(
 
 
 def test_breakdown_tables_cover_order_bias_domain_verbosity_and_flip_cases() -> None:
+    """Memastikan seluruh tabel rincian metrik dan flip akurat."""
     df_eval = pd.DataFrame(
         [
             {
@@ -230,6 +237,7 @@ def test_single_model_evaluation_tables_and_all_12_plots(
     write_synthetic_jsonl: Callable[..., None],
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan evaluasi penuh menyimpan 10 tabel dan 12 plot."""
     df_eval = make_eval_df(12)
     even_mask = df_eval.index % 2 == 0
     df_eval.loc[even_mask, "response_1"] = df_eval.loc[even_mask, "response_1"] + " tambahan panjang"

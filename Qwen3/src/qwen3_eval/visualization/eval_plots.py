@@ -1,3 +1,5 @@
+"""Membuat grafik akurasi, slot posisi, kappa, dan validitas."""
+
 import logging
 from typing import Dict, List
 
@@ -12,6 +14,7 @@ from qwen3_eval.visualization.common import annotate_bars, export_panels, plot_b
 
 
 def _extract_prompt_pair_counts(df_metrics: pd.DataFrame, df_pos_bias: pd.DataFrame) -> List[int]:
+    """Mengambil jumlah pasangan AB-BA tiap variasi prompt."""
     pair_map: Dict[str, int] = {}
     if not df_pos_bias.empty and {"Scope", "Pairs"}.issubset(set(df_pos_bias.columns)):
         pair_map = {str(scope): int(pairs) for scope, pairs in zip(df_pos_bias["Scope"], df_pos_bias["Pairs"])}
@@ -19,6 +22,7 @@ def _extract_prompt_pair_counts(df_metrics: pd.DataFrame, df_pos_bias: pd.DataFr
 
 
 def _draw_accuracy_panel(ax: plt.Axes, df_valid: pd.DataFrame, prompts: List[str]) -> None:
+    """Menggambar batang akurasi model beserta 95% CI."""
     acc_s = (
         df_valid.assign(ok=(df_valid["logical_decision"] == df_valid["logical_human"]) * 100)
         .groupby("prompt_id")["ok"]
@@ -42,6 +46,7 @@ def _draw_accuracy_panel(ax: plt.Axes, df_valid: pd.DataFrame, prompts: List[str
 
 
 def _draw_slot_selection_panel(ax: plt.Axes, df_valid: pd.DataFrame) -> None:
+    """Menggambar proporsi pemilihan slot A dan B per urutan."""
     df_pos = (
         df_valid.groupby(["position", "parsed_decision"])
         .size()
@@ -76,6 +81,7 @@ def _draw_slot_selection_panel(ax: plt.Axes, df_valid: pd.DataFrame) -> None:
 
 
 def _draw_parsing_donut_panel(ax: plt.Axes, valid_count: int, invalid_count: int) -> None:
+    """Menggambar donut chart rasio output valid vs invalid."""
     total = valid_count + invalid_count
     v_pct = (valid_count / total) * 100.0 if total > 0 else 0.0
     i_pct = (invalid_count / total) * 100.0 if total > 0 else 0.0
@@ -101,6 +107,7 @@ def _draw_parsing_donut_panel(ax: plt.Axes, valid_count: int, invalid_count: int
 
 
 def _draw_domain_accuracy_panel(ax: plt.Axes, df_valid: pd.DataFrame, df_dom: pd.DataFrame) -> None:
+    """Menggambar batang akurasi horizontal lintas domain."""
     mean_acc = float(df_valid["is_correct"].mean()) if not df_valid.empty else 0.0
     if not df_dom.empty:
         bars = ax.barh(
@@ -126,6 +133,15 @@ def plot_accuracy_and_slots(
     dpi: int,
     show_inline: bool,
 ) -> None:
+    """Mengekspor panel akurasi model dan distribusi slot.
+
+    Args:
+        artifacts (EvaluationArtifacts): Artefak hasil evaluasi.
+        prompts (List[str]): Urutan ID prompt yang diplot.
+        logger (logging.Logger): Logger untuk mencatat ekspor.
+        dpi (int): Resolusi gambar PNG.
+        show_inline (bool): Tampilkan grafik setelah ekspor.
+    """
     fig, axes = plt.subplots(1, 2, figsize=(14.5, 4.6))
     _draw_accuracy_panel(axes[0], artifacts.df_valid, prompts)
     _draw_slot_selection_panel(axes[1], artifacts.df_valid)
@@ -146,6 +162,14 @@ def plot_positional_and_kappa(
     dpi: int,
     show_inline: bool,
 ) -> None:
+    """Mengekspor panel konsistensi, flip rate, dan Cohen's kappa.
+
+    Args:
+        artifacts (EvaluationArtifacts): Artefak hasil evaluasi.
+        logger (logging.Logger): Logger untuk mencatat ekspor.
+        dpi (int): Resolusi gambar PNG.
+        show_inline (bool): Tampilkan grafik setelah ekspor.
+    """
     df_m = artifacts.df_metrics_table
     if df_m.empty:
         logger.warning("plot_skip | figure=positional_and_kappa | reason=empty_metrics")
@@ -210,6 +234,14 @@ def plot_parsing_and_domains(
     dpi: int,
     show_inline: bool,
 ) -> None:
+    """Mengekspor panel rasio parsing dan akurasi per domain.
+
+    Args:
+        artifacts (EvaluationArtifacts): Artefak hasil evaluasi.
+        logger (logging.Logger): Logger untuk mencatat ekspor.
+        dpi (int): Resolusi gambar PNG.
+        show_inline (bool): Tampilkan grafik setelah ekspor.
+    """
     df_dom = artifacts.df_domain_accuracy.sort_values("accuracy_pct", ascending=True)
     fig, axes = plt.subplots(1, 2, figsize=(15.0, 4.8), gridspec_kw={"width_ratios": [1.0, 1.35]})
     _draw_parsing_donut_panel(axes[0], len(artifacts.df_valid), artifacts.invalid_count)

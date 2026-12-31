@@ -1,3 +1,9 @@
+"""Menyiapkan dan menutup logger.
+
+Mencatat log ke stdout dan berkas log per run dengan zona
+waktu opsional serta berkas terpisah untuk log ERROR.
+"""
+
 import logging
 import os
 import re
@@ -13,6 +19,7 @@ _SAFE_RUN_PATTERN = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def _resolve_tz(tz_name: str) -> Optional[ZoneInfo]:
+    """Mengembalikan ``ZoneInfo`` jika nama zona valid."""
     if not tz_name:
         return None
     try:
@@ -22,27 +29,38 @@ def _resolve_tz(tz_name: str) -> Optional[ZoneInfo]:
 
 
 def _sanitize_run_name(raw_name: str) -> str:
+    """Menyaring karakter ilegal dari nama run untuk nama berkas."""
     cleaned = _SAFE_RUN_PATTERN.sub("_", raw_name).strip("._")
     return cleaned or "run"
 
 
 class _TimezoneFormatter(logging.Formatter):
+    """Memformat waktu log sesuai zona waktu tertentu."""
+
     def __init__(self, fmt: str, datefmt: str, tz: Optional[ZoneInfo]) -> None:
+        """Menyiapkan formatter dengan zona waktu opsional."""
         super().__init__(fmt=fmt, datefmt=datefmt)
         self._tz = tz
 
     def formatTime(self, record: logging.LogRecord, datefmt: Optional[str] = None) -> str:
+        """Memformat timestamp ``LogRecord`` sesuai zona."""
         dt = datetime.fromtimestamp(record.created, tz=self._tz)
         return dt.strftime(datefmt or "%Y-%m-%d %H:%M:%S")
 
 
 def _parse_level(level: int | str) -> int:
+    """Mengonversi level log teks atau angka menjadi integer."""
     if isinstance(level, int):
         return level
     return int(getattr(logging, str(level).upper(), logging.INFO))
 
 
 def close_logger_handlers(logger: logging.Logger) -> None:
+    """Menutup dan menghapus semua handler logger setelah flush.
+
+    Args:
+        logger (logging.Logger): Logger yang akan dibersihkan.
+    """
     for handler in list(logger.handlers):
         try:
             handler.flush()
@@ -59,6 +77,20 @@ def setup_logger(
     logging_config: Optional[LoggingConfig] = None,
     level: Optional[int | str] = None,
 ) -> logging.Logger:
+    """Menyiapkan logger untuk stdout dan berkas log opsional.
+
+    Handler lama pada nama logger yang sama ditutup terlebih dahulu agar baris log tidak tercetak ganda.
+
+    Args:
+        name (str): Nama logger Python.
+        log_dir (Optional[Path]): Direktori dasar berkas log.
+        run_name (Optional[str]): Label run pada nama berkas.
+        logging_config (Optional[LoggingConfig]): Konfigurasi format dan pemisahan log.
+        level (Optional[int | str]): Override level log.
+
+    Returns:
+        logging.Logger: Logger yang siap digunakan.
+    """
     resolved_level = _parse_level(
         level if level is not None else (logging_config.level if logging_config else logging.INFO)
     )

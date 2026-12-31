@@ -1,3 +1,5 @@
+"""Menguji loader model, status perangkat keras, dan audit disk."""
+
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -20,12 +22,14 @@ def test_load_model_and_tokenizer_handles_dtype_fallback_and_eval_mode(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan fallback ``torch_dtype`` dan mode eval aktif."""
     spec = load_model_spec()
     fake_model = FakeCausalModel()
     fake_tok = FakeTokenizer()
     calls: list[dict] = []
 
     def _fake_from_pretrained(hf_id: str, **kwargs):
+        """Menolak argumen ``dtype`` pada panggilan pertama."""
         calls.append({"hf_id": hf_id, **kwargs})
         if "dtype" in kwargs:
             raise TypeError("unexpected keyword argument 'dtype'")
@@ -56,6 +60,7 @@ def test_load_model_and_tokenizer_logs_access_denied_without_leaking_token(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan error 403 tercatat tanpa membocorkan token."""
     spec = load_model_spec()
     secret_tok = "hf_super_secret_token_value"
 
@@ -78,6 +83,7 @@ def test_load_model_and_tokenizer_logs_access_denied_without_leaking_token(
 
 
 def test_resolve_torch_dtype_bf16_and_fp16_fallback(test_logger: logging.Logger) -> None:
+    """Memastikan pemilihan ``bfloat16`` dan fallback ``float16``."""
     with (
         patch.object(torch.cuda, "is_available", return_value=False),
         patch.object(torch.cuda, "is_bf16_supported", return_value=False),
@@ -96,6 +102,7 @@ def test_log_hardware_status_warns_on_low_vram_and_low_disk(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan warning dicatat saat VRAM atau disk rendah."""
     gib = 1024**3
     with (
         patch.object(torch.cuda, "is_available", return_value=True),
@@ -122,6 +129,7 @@ def test_log_top_disk_consumers_and_safe_rmtree_guards(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan audit ukuran disk dan pengaman hapus direktori."""
     fake_home = tmp_path / "home"
     fake_home.mkdir()
     monkeypatch.setattr(Path, "home", lambda: fake_home)
@@ -138,6 +146,7 @@ def test_log_top_disk_consumers_and_safe_rmtree_guards(
     large_size = 250 * 1024 * 1024
 
     def _fake_stat(self: Path, *args, **kwargs):
+        """Mengembalikan ukuran sintetis besar untuk berkas uji."""
         real = orig_stat(self, *args, **kwargs)
         if self == big_file:
             from types import SimpleNamespace

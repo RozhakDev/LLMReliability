@@ -1,3 +1,5 @@
+"""Menyediakan stub modul serta objek tiruan model dan tokenizer."""
+
 import importlib
 import sys
 from types import ModuleType
@@ -5,6 +7,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 
 def ensure_datasets_stub(monkeypatch: Any) -> None:
+    """Memasang stub ``datasets`` jika paket tidak terpasang."""
     if "datasets" in sys.modules:
         return
     try:
@@ -16,6 +19,8 @@ def ensure_datasets_stub(monkeypatch: Any) -> None:
 
 
 class FakeTokenizer:
+    """Meniru tokenizer dengan output tensor untuk uji tanpa unduhan."""
+
     pad_token_id: int = 0
     eos_token_id: int = 1
 
@@ -25,6 +30,7 @@ class FakeTokenizer:
         decoded_text: str = "A",
         decode_fn: Optional[Callable[[Sequence[int]], str]] = None,
     ) -> None:
+        """Menyiapkan perilaku template chat dan decode tiruan."""
         self.last_add_special_tokens: Optional[bool] = None
         self.last_decoded_tokens: Optional[List[int]] = None
         self.last_skip_special_tokens: Optional[bool] = None
@@ -39,6 +45,7 @@ class FakeTokenizer:
         add_generation_prompt: bool = True,
         enable_thinking: Any = None,
     ) -> str:
+        """Merender pesan chat menjadi string penanda uji."""
         if tokenize:
             raise AssertionError("Expected tokenize=False during prompt formatting.")
         if not add_generation_prompt:
@@ -53,6 +60,7 @@ class FakeTokenizer:
         return_tensors: str = "pt",
         add_special_tokens: bool = True,
     ) -> Dict[str, Any]:
+        """Mengembalikan token ID tiruan berupa tensor atau list."""
         import torch
 
         if not text:
@@ -67,6 +75,7 @@ class FakeTokenizer:
         }
 
     def decode(self, tokens: Any, skip_special_tokens: bool = True) -> str:
+        """Mencatat token input dan mengembalikan teks tiruan."""
         token_list = [int(t) for t in tokens]
         self.last_decoded_tokens = token_list
         self.last_skip_special_tokens = skip_special_tokens
@@ -76,6 +85,8 @@ class FakeTokenizer:
 
 
 class ListTokenizer:
+    """Meniru tokenizer yang mengembalikan daftar token ID."""
+
     def apply_chat_template(
         self,
         messages: Sequence[Dict[str, str]],
@@ -83,6 +94,7 @@ class ListTokenizer:
         add_generation_prompt: bool = True,
         enable_thinking: Any = None,
     ) -> str:
+        """Merender chat template menyerupai format non-thinking."""
         if tokenize or not add_generation_prompt:
             raise AssertionError("Unexpected chat template flags.")
         _ = enable_thinking
@@ -92,12 +104,16 @@ class ListTokenizer:
         )
 
     def __call__(self, text: str, add_special_tokens: bool = False) -> Dict[str, Any]:
+        """Mengembalikan daftar tetap empat token ID tiruan."""
         _ = (text, add_special_tokens)
         return {"input_ids": [101, 102, 103, 104]}
 
 
 class FakeGenerationConfig:
+    """Menyimpan parameter sampling awal untuk uji reset greedy."""
+
     def __init__(self) -> None:
+        """Menginisialisasi nilai sampling default non-deterministik."""
         self.do_sample: bool = True
         self.temperature: Optional[float] = 0.6
         self.top_p: Optional[float] = 0.95
@@ -107,12 +123,15 @@ class FakeGenerationConfig:
 
 
 class FakeCausalModel:
+    """Meniru LLM untuk uji loader dan runner."""
+
     def __init__(
         self,
         fail_on_call: int = -1,
         device_map: Optional[Dict[str, Any]] = None,
         generated_token_ids: Sequence[int] = (42,),
     ) -> None:
+        """Menyiapkan state pelacakan panggilan dan skenario gagal."""
         import torch
 
         self.device = torch.device("cpu")
@@ -127,10 +146,12 @@ class FakeCausalModel:
         self.generation_config = FakeGenerationConfig()
 
     def eval(self) -> "FakeCausalModel":
+        """Menandai model telah dialihkan ke mode evaluasi."""
         self.eval_called = True
         return self
 
     def get_input_embeddings(self) -> Any:
+        """Mengembalikan objek embedding tiruan di CPU."""
         from types import SimpleNamespace
 
         import torch
@@ -145,6 +166,7 @@ class FakeCausalModel:
         do_sample: bool = False,
         pad_token_id: int = 0,
     ) -> Any:
+        """Mencatat parameter ``generate()`` dan menambahkan token baru."""
         import torch
 
         self.calls += 1

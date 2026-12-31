@@ -1,3 +1,5 @@
+"""Menyusun tabel dan teks pratinjau prompt serta chat template."""
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union
 
@@ -11,6 +13,7 @@ from qwen3_eval.prompts.templates import format_prompt
 
 
 def _count_token_ids(input_ids: Any) -> int:
+    """Menghitung jumlah token dari tensor atau daftar ID."""
     if hasattr(input_ids, "shape"):
         shape = tuple(input_ids.shape)
         return int(shape[-1]) if shape else 0
@@ -32,6 +35,22 @@ def build_prompt_inspection_table(
     positions: Optional[Sequence[str]] = None,
     prompts_config_path: Optional[Union[str, Path]] = None,
 ) -> pd.DataFrame:
+    """Membentuk matriks inspeksi kombinasi prompt dan posisi.
+
+    Jika ``tokenizer`` diberikan, tabel juga menyertakan kolom
+    jumlah token hasil penerapan template chat.
+
+    Args:
+        row_data (Any): Baris sampel yang akan diinspeksi.
+        spec (ModelSpec): Spesifikasi model aktif.
+        tokenizer (Optional[Any]): Tokenizer opsional.
+        prompts (Optional[Sequence[str]]): Override daftar ID prompt dari konfigurasi default.
+        positions (Optional[Sequence[str]]): Override daftar urutan posisi dari konfigurasi default.
+        prompts_config_path (Optional[Union[str, Path]]): Lokasi berkas YAML prompt opsional.
+
+    Returns:
+        pd.DataFrame: Ringkasan pemetaan slot, label acuan, panjang karakter, dan jumlah token opsional.
+    """
     if prompts is None or positions is None:
         ev = load_experiment_config().evaluation
         resolved_prompts = prompts if prompts is not None else ev.prompts
@@ -77,6 +96,22 @@ def render_chat_inspection_text(
     tokenizer: Optional[Any] = None,
     prompts_config_path: Optional[Union[str, Path]] = None,
 ) -> str:
+    """Menampilkan teks akhir prompt setelah format chat.
+
+    Jika ``tokenizer`` tidak tersedia, mengembalikan format teks
+    sederhana dengan label ``[SYSTEM]`` dan ``[USER]``.
+
+    Args:
+        row_data (Any): Baris sampel yang diperiksa.
+        prompt_id (str): Identitas variasi prompt.
+        position (str): Urutan posisi respons.
+        spec (ModelSpec): Spesifikasi model aktif.
+        tokenizer (Optional[Any]): Tokenizer opsional.
+        prompts_config_path (Optional[Union[str, Path]]): Lokasi berkas YAML prompt opsional.
+
+    Returns:
+        str: Teks pesan chat yang siap dibaca.
+    """
     resp_a, resp_b, _ = order_candidates(row_data, position)
     user_prompt = format_prompt(str(row_data["input"]), resp_a, resp_b, prompt_id, prompts_config_path)
     if tokenizer is not None:
@@ -94,6 +129,19 @@ def build_chat_template_preview_table(
     tokenizer: Optional[Any] = None,
     prompts_config_path: Optional[Union[str, Path]] = None,
 ) -> pd.DataFrame:
+    """Membentuk tabel pratinjau template chat lintas posisi.
+
+    Args:
+        row_data (Any): Baris sampel yang diperiksa.
+        prompt_id (str): Identitas variasi prompt.
+        spec (ModelSpec): Spesifikasi model aktif.
+        positions (Optional[Sequence[str]]): Override daftar urutan posisi dari konfigurasi default.
+        tokenizer (Optional[Any]): Tokenizer opsional.
+        prompts_config_path (Optional[Union[str, Path]]): Lokasi berkas YAML prompt opsional.
+
+    Returns:
+        pd.DataFrame: Tabel berisi kondisi, panjang karakter, dan teks hasil render chat template.
+    """
     resolved_positions = positions if positions is not None else load_experiment_config().evaluation.positions
     rows: List[Dict[str, object]] = []
     for pos in resolved_positions:

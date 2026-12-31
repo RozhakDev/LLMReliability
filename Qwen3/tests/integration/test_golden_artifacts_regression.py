@@ -1,3 +1,5 @@
+"""Menguji regresi metrik dan berkas terhadap artefak final."""
+
 import logging
 import shutil
 from pathlib import Path
@@ -17,6 +19,7 @@ def test_golden_metrics_tables_and_figures_match_frozen_artifacts(
     qwen3_paths: ExperimentPaths,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan hasil evaluasi ulang identik dengan artefak."""
     frozen_results = artifacts_dir / "results"
     frozen_jsonl = frozen_results / qwen3_config.artifacts.output_jsonl
     frozen_eval_pq = artifacts_dir / "data" / "processed" / qwen3_config.dataset.eval_filename

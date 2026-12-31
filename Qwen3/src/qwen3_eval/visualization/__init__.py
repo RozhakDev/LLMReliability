@@ -1,3 +1,9 @@
+"""Menyediakan tabel tampilan notebook dan pembuatan grafik.
+
+Fungsi plotting baru diimpor saat dibutuhkan agar utilitas tabel HTML
+tidak ikut memuat ``matplotlib`` atau ``seaborn``.
+"""
+
 from typing import Any, Dict
 
 from qwen3_eval.utils.lazy import resolve_lazy_export
@@ -20,6 +26,7 @@ _LAZY_EXPORTS: Dict[str, str] = {
 
 
 def __getattr__(name: str) -> Any:
+    """Memuat fungsi plotting secara lazy saat diakses."""
     return resolve_lazy_export(__name__, name, _LAZY_EXPORTS)
 
 

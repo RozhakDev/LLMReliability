@@ -1,3 +1,9 @@
+"""Menyediakan pemuatan, validasi, label, dan profil dataset.
+
+Fungsi ``prepare_evaluation_dataset`` baru diimpor saat dibutuhkan agar
+modul profil dan skema tidak ikut memuat library ``datasets``.
+"""
+
 from typing import Any, Dict
 
 from qwen3_eval.data.labels import (
@@ -22,6 +28,7 @@ _LAZY_EXPORTS: Dict[str, str] = {
 
 
 def __getattr__(name: str) -> Any:
+    """Memuat fungsi persiapan dataset secara lazy saat diakses."""
     return resolve_lazy_export(__name__, name, _LAZY_EXPORTS)
 
 

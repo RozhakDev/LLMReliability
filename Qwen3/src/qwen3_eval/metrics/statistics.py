@@ -1,3 +1,5 @@
+"""Menghitung metrik kesepakatan, interval kepercayaan, dan uji."""
+
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -17,6 +19,16 @@ from qwen3_eval.metrics.contingency import (
 
 @dataclass(frozen=True)
 class EvalParams:
+    """Menyimpan parameter evaluasi aktif setelah resolusi.
+
+    Attributes:
+        prompts (Tuple[str, ...]): Daftar ID variasi prompt.
+        positions (Tuple[str, ...]): Daftar urutan posisi.
+        bootstrap_iterations (int): Jumlah iterasi bootstrap.
+        alpha (float): Taraf signifikansi statistik.
+        random_seed (int): Seed acak untuk bootstrap.
+    """
+
     prompts: Tuple[str, ...]
     positions: Tuple[str, ...]
     bootstrap_iterations: int
@@ -26,6 +38,21 @@ class EvalParams:
 
 @dataclass(frozen=True)
 class AgreementSummary:
+    """Merangkum akurasi, Cohen's kappa, dan interval 95% CI.
+
+    Attributes:
+        n (int): Jumlah sampel valid.
+        accuracy (float): Persentase kesesuaian dengan manusia.
+        acc_ci_low (float): Batas bawah 95% CI akurasi.
+        acc_ci_high (float): Batas atas 95% CI akurasi.
+        acc_margin (float): Margin kesalahan akurasi (persen).
+        kappa (float): Nilai Cohen's kappa.
+        kappa_ci_low (float): Batas bawah CI bootstrap kappa.
+        kappa_ci_high (float): Batas atas CI bootstrap kappa.
+        kappa_deflation_pp (float): Selisih akurasi dikurangi ``kappa * 100`` dalam poin persentase.
+        slot_a_rate (float): Persentase pilihan posisi A.
+    """
+
     n: int
     accuracy: float
     acc_ci_low: float
@@ -45,6 +72,18 @@ def resolve_eval_params(
     alpha: Optional[float] = None,
     seed: Optional[int] = None,
 ) -> EvalParams:
+    """Menggabungkan parameter override dengan konfigurasi aktif.
+
+    Args:
+        prompts (Optional[Sequence[str]]): Daftar ID prompt.
+        positions (Optional[Sequence[str]]): Daftar posisi.
+        n_iterations (Optional[int]): Jumlah iterasi bootstrap.
+        alpha (Optional[float]): Taraf signifikansi statistik.
+        seed (Optional[int]): Seed acak bootstrap.
+
+    Returns:
+        EvalParams: Parameter evaluasi yang telah dilengkapi.
+    """
     ev = load_experiment_config().evaluation
     return EvalParams(
         prompts=tuple(prompts) if prompts is not None else ev.prompts,
@@ -56,6 +95,15 @@ def resolve_eval_params(
 
 
 def safe_cohen_kappa(y_dec: Sequence[int], y_hum: Sequence[int]) -> float:
+    """Menghitung Cohen's kappa dengan menangani input kosong dan NaN.
+
+    Args:
+        y_dec (Sequence[int]): Keputusan model.
+        y_hum (Sequence[int]): Label acuan manusia.
+
+    Returns:
+        float: Skor Cohen's kappa, atau ``0.0`` jika kosong/NaN.
+    """
     if not y_dec or not y_hum:
         return 0.0
     raw = float(cohen_kappa_score(y_dec, y_hum))
@@ -63,6 +111,17 @@ def safe_cohen_kappa(y_dec: Sequence[int], y_hum: Sequence[int]) -> float:
 
 
 def compute_proportion_ci(rate_pct: float, n: int, z_score: float = 1.96) -> Tuple[float, float, float]:
+    """Menghitung interval kepercayaan Wald untuk persentase.
+
+    Args:
+        rate_pct (float): Nilai proporsi dalam persen (0-100).
+        n (int): Ukuran sampel.
+        z_score (float): Nilai kritis distribusi normal.
+
+    Returns:
+        Tuple[float, float, float]: Batas bawah, batas atas,
+            dan margin kesalahan dalam persen.
+    """
     if n <= 0:
         return 0.0, 0.0, 0.0
     p = min(max(rate_pct / 100.0, 0.0), 1.0)
@@ -74,6 +133,16 @@ def compute_proportion_ci_errors(
     rates: Sequence[float],
     sample_sizes: Sequence[int],
 ) -> List[List[float]]:
+    """Menghitung jarak error bar bawah dan atas untuk grafik.
+
+    Args:
+        rates (Sequence[float]): Daftar persentase.
+        sample_sizes (Sequence[int]): Jumlah sampel tiap nilai.
+
+    Returns:
+        List[List[float]]: Pasangan daftar ``[bawah, atas]``
+            sesuai format argumen ``yerr`` matplotlib.
+    """
     lo_err: List[float] = []
     hi_err: List[float] = []
     for rate, n_val in zip(rates, sample_sizes):
@@ -90,10 +159,22 @@ def compute_proportion_ci_errors(
 
 
 def format_ci_interval(low: float, high: float, decimals: int = 2) -> str:
+    """Memformat batas interval kepercayaan ke ``[low, high]``."""
     return f"[{low:.{decimals}f}, {high:.{decimals}f}]"
 
 
 def run_mcnemar_test(b: int, c: int, alpha: Optional[float] = None) -> Tuple[float, float, bool]:
+    """Menjalankan uji McNemar terkoreksi kontinuitas.
+
+    Args:
+        b (int): Jumlah pasangan diskordan AB=1 dan BA=2.
+        c (int): Jumlah pasangan diskordan AB=2 dan BA=1.
+        alpha (Optional[float]): Taraf signifikansi statistik.
+
+    Returns:
+        Tuple[float, float, bool]: Nilai chi-square, p-value,
+            dan indikator signifikansi.
+    """
     params = resolve_eval_params(alpha=alpha)
     if b + c == 0:
         return 0.0, 1.0, False
@@ -108,6 +189,19 @@ def bootstrap_kappa(
     alpha: Optional[float] = None,
     seed: Optional[int] = None,
 ) -> Tuple[float, float]:
+    """Menghitung interval kepercayaan bootstrap Cohen's kappa.
+
+    Args:
+        y_true (List[int]): Label acuan manusia.
+        y_pred (List[int]): Keputusan model.
+        n_iterations (Optional[int]): Jumlah iterasi resampling.
+        alpha (Optional[float]): Taraf signifikansi interval.
+        seed (Optional[int]): Seed acak untuk reproduksibilitas.
+
+    Returns:
+        Tuple[float, float]: Batas bawah dan atas interval
+            persentil bootstrap.
+    """
     params = resolve_eval_params(n_iterations=n_iterations, alpha=alpha, seed=seed)
     rng = np.random.default_rng(params.random_seed)
     yt, yp = np.array(y_true), np.array(y_pred)
@@ -134,6 +228,17 @@ def compute_agreement_summary(
     alpha: Optional[float] = None,
     seed: Optional[int] = None,
 ) -> AgreementSummary:
+    """Merangkum akurasi, kappa, dan bias slot satu subset data.
+
+    Args:
+        df_sub (pd.DataFrame): Subset baris prediksi valid.
+        n_iterations (Optional[int]): Jumlah iterasi bootstrap.
+        alpha (Optional[float]): Taraf signifikansi interval.
+        seed (Optional[int]): Seed acak bootstrap.
+
+    Returns:
+        AgreementSummary: Ringkasan statistik kesepakatan.
+    """
     if df_sub.empty:
         return AgreementSummary(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
@@ -165,6 +270,17 @@ def compute_positional_metrics(
     df_valid: pd.DataFrame,
     alpha: Optional[float] = None,
 ) -> Tuple[pd.DataFrame, float, float, float, float, float, bool]:
+    """Menghitung metrik konsistensi posisi dan uji McNemar.
+
+    Args:
+        df_valid (pd.DataFrame): Baris prediksi valid.
+        alpha (Optional[float]): Taraf signifikansi uji.
+
+    Returns:
+        Tuple[pd.DataFrame, float, float, float, float, float, bool]:
+            Tabel pasangan AB/BA, konsistensi, flip rate, rasio
+            slot pertama, chi-square, p-value, dan signifikansi.
+    """
     df_pos = build_paired_positional_frame(df_valid)
     contingency = summarize_positional_contingency(df_pos)
     pos_cons = compute_position_consistency(df_pos)
@@ -174,6 +290,7 @@ def compute_positional_metrics(
 
 
 def _empty_prompt_metric_row(prompt_id: str) -> Dict[str, object]:
+    """Membentuk baris metrik bernilai nol untuk prompt kosong."""
     return {
         "Prompt": prompt_id,
         "N": 0,
@@ -196,6 +313,20 @@ def compute_prompt_metrics_table(
     alpha: Optional[float] = None,
     seed: Optional[int] = None,
 ) -> Tuple[pd.DataFrame, Optional[AgreementSummary]]:
+    """Menyusun tabel metrik utama per variasi prompt.
+
+    Args:
+        df_valid (pd.DataFrame): Baris prediksi valid.
+        df_pos (pd.DataFrame): Matriks pasangan AB/BA.
+        prompts (Optional[Sequence[str]]): Daftar ID prompt.
+        n_iterations (Optional[int]): Jumlah iterasi bootstrap.
+        alpha (Optional[float]): Taraf signifikansi CI.
+        seed (Optional[int]): Seed acak bootstrap.
+
+    Returns:
+        Tuple[pd.DataFrame, Optional[AgreementSummary]]: Tabel
+            metrik tiap prompt dan ringkasan kondisi baseline.
+    """
     params = resolve_eval_params(prompts=prompts, n_iterations=n_iterations, alpha=alpha, seed=seed)
     rows: List[Dict[str, object]] = []
     for p_id in params.prompts:
@@ -248,6 +379,16 @@ def compute_prompt_stability_rates(
     df_stab: pd.DataFrame,
     prompts: Sequence[str],
 ) -> List[Tuple[str, str, float]]:
+    """Menghitung konsistensi 3-way dan berpasangan antar prompt.
+
+    Args:
+        df_stab (pd.DataFrame): Tabel pivot keputusan dengan kolom tiap ID prompt.
+        prompts (Sequence[str]): Minimal tiga ID variasi prompt.
+
+    Returns:
+        List[Tuple[str, str, float]]: Daftar pasangan label
+            grafik, label tabel, dan persentase konsistensi.
+    """
     if df_stab.empty or len(prompts) < 3 or not set(prompts[:3]).issubset(set(df_stab.columns)):
         return []
     p1, p2, p3 = prompts[:3]
@@ -267,6 +408,7 @@ def _build_prompt_stability_record(
     n_samples: int,
     cons_pct: float,
 ) -> Dict[str, object]:
+    """Menyusun satu baris tabel stabilitas prompt beserta CI."""
     flip_pct = 100.0 - cons_pct
     c_lo, c_hi, _ = compute_proportion_ci(cons_pct, n_samples)
     f_lo, f_hi, _ = compute_proportion_ci(flip_pct, n_samples)
@@ -286,6 +428,7 @@ def _compute_position_prompt_stability_rows(
     position: str,
     p_list: Tuple[str, ...],
 ) -> Tuple[pd.DataFrame, List[Dict[str, object]], float, float]:
+    """Menghitung baris stabilitas prompt pada satu urutan posisi."""
     df_stab = (
         df_valid[df_valid["position"] == position]
         .pivot_table(index="sample_id", columns="prompt_id", values="logical_decision", aggfunc="first")
@@ -309,6 +452,18 @@ def compute_prompt_stability(
     prompts: Optional[Sequence[str]] = None,
     positions: Optional[Sequence[str]] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, float, float]:
+    """Menghitung stabilitas keputusan lintas variasi prompt.
+
+    Args:
+        df_valid (pd.DataFrame): Baris prediksi valid.
+        prompts (Optional[Sequence[str]]): Daftar ID prompt.
+        positions (Optional[Sequence[str]]): Daftar urutan posisi yang dievaluasi.
+
+    Returns:
+        Tuple[pd.DataFrame, pd.DataFrame, float, float]: Matriks
+            pivot posisi utama, tabel ringkasan lintas posisi,
+            konsistensi 3-way, dan flip rate 3-way.
+    """
     params = resolve_eval_params(prompts=prompts, positions=positions)
     if not params.positions:
         return pd.DataFrame(), pd.DataFrame(), 0.0, 0.0

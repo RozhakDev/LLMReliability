@@ -1,3 +1,5 @@
+"""Menjalankan alur evaluasi reliabilitas dan ekspor tabel."""
+
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +33,8 @@ from qwen3_eval.metrics.statistics import (
 
 @dataclass(frozen=True)
 class _ExecutiveKpiContext:
+    """Menampung ringkasan metrik pembentuk tabel KPI utama."""
+
     spec: ModelSpec
     dataset_name: str
     cohort_size: int
@@ -55,12 +59,14 @@ class _ExecutiveKpiContext:
 
 
 def _format_agreement_value(summary: AgreementSummary) -> str:
+    """Memformat ringkasan akurasi, kappa, dan interval 95% CI."""
     acc_ci = format_ci_interval(summary.acc_ci_low, summary.acc_ci_high, decimals=2)
     kappa_ci = format_ci_interval(summary.kappa_ci_low, summary.kappa_ci_high, decimals=3)
     return f"Accuracy = {summary.accuracy:.2f}% {acc_ci} | Kappa = {summary.kappa:.3f} {kappa_ci}"
 
 
 def _build_executive_kpi(ctx: _ExecutiveKpiContext) -> pd.DataFrame:
+    """Menyusun tabel ringkasan indikator utama evaluasi."""
     invalid_pct = (ctx.invalid_count / ctx.total_count * 100.0) if ctx.total_count > 0 else 0.0
     rows: List[Dict[str, str]] = [
         {
@@ -145,6 +151,7 @@ def _persist_evaluation_tables(
     art: ArtifactsConfig,
     artifacts: EvaluationArtifacts,
 ) -> None:
+    """Menyimpan seluruh tabel evaluasi ke CSV dan Parquet."""
     csv_exports: Tuple[Tuple[str, pd.DataFrame, bool], ...] = (
         (art.metrics_summary_csv, artifacts.df_metrics_table, False),
         (art.order_comparison_csv, artifacts.df_order_comparison, False),
@@ -171,6 +178,21 @@ def evaluate_model(
     df_eval: Optional[pd.DataFrame] = None,
     config: Optional[ExperimentConfig] = None,
 ) -> EvaluationArtifacts:
+    """Menjalankan evaluasi lengkap dan menyimpan tabel hasil.
+
+    Tahapan mencakup parsing JSONL, perhitungan kesepakatan, bias posisi, uji McNemar, stabilitas lintas
+    prompt, rincian domain, analisis panjang respons, dan ekstraksi kasus flip.
+
+    Args:
+        spec (ModelSpec): Spesifikasi model yang dievaluasi.
+        paths (ExperimentPaths): Lokasi direktori hasil.
+        logger (logging.Logger): Logger untuk mencatat ringkasan.
+        df_eval (Optional[pd.DataFrame]): Dataset evaluasi untuk rekonsiliasi label dan analisis kualitatif.
+        config (Optional[ExperimentConfig]): Konfigurasi aktif; memakai ``paths.config`` jika kosong.
+
+    Returns:
+        EvaluationArtifacts: Kumpulan lengkap metrik dan tabel hasil evaluasi.
+    """
     cfg = config or paths.config
     ev, art = cfg.evaluation, cfg.artifacts
     results_dir = paths.results_dir

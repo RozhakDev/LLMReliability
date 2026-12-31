@@ -1,3 +1,5 @@
+"""Menguji pemuatan konfigurasi, lingkungan, dan validasi CLI."""
+
 import logging
 import os
 from pathlib import Path
@@ -22,6 +24,7 @@ pytestmark = pytest.mark.unit
 
 
 def test_env_example_points_to_dedicated_qwen3_drive_layout(project_dir: Path) -> None:
+    """Memastikan ``.env.example`` mengarah ke struktur Drive final."""
     env_example = project_dir / ".env.example"
     assert env_example.is_file()
     vals = dotenv_values(env_example)
@@ -34,6 +37,7 @@ def test_env_example_points_to_dedicated_qwen3_drive_layout(project_dir: Path) -
 
 
 def test_config_precedence_os_over_dotenv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Memastikan variabel lingkungan OS menimpa nilai ``.env``."""
     custom_env = tmp_path / ".env"
     custom_env.write_text("LOG_LEVEL=DEBUG\nLOG_TIMEZONE=UTC\n", encoding="utf-8")
 
@@ -48,6 +52,7 @@ def test_config_precedence_os_over_dotenv(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_single_model_spec_loads_default_and_custom_yaml(tmp_path: Path) -> None:
+    """Memastikan spesifikasi model bawaan dan kustom terbaca."""
     spec = load_model_spec()
     assert spec.key == "qwen3_32b"
     assert spec.display_name == "Qwen3 32B"
@@ -72,17 +77,20 @@ def test_single_model_spec_loads_default_and_custom_yaml(tmp_path: Path) -> None
 
 
 def test_experiment_paths_accepts_final_llmreliability_root(qwen3_config: ExperimentConfig) -> None:
+    """Memastikan root proyek akhir diterima ``ExperimentPaths``."""
     paths = ExperimentPaths.from_config(qwen3_config, project_root=Path("/content/drive/MyDrive/LLMReliability"))
     assert paths.project_root.name == "LLMReliability"
 
 
 @pytest.mark.parametrize("bad_subdir", ["../LLMReliability", "/tmp/escape", "   "])
 def test_subdirs_config_rejects_traversal_and_absolute_paths(bad_subdir: str) -> None:
+    """Memastikan subdirektori absolut, kosong, atau ``..`` ditolak."""
     with pytest.raises(ValidationError):
         SubdirsConfig(data_raw="data/raw", data_processed="data/processed", results=bad_subdir, logs="logs")
 
 
 def test_load_yaml_mapping_rejects_empty_and_invalid_yaml(tmp_path: Path) -> None:
+    """Memastikan YAML kosong/list/rusak melempar ``ValueError``."""
     empty_yaml = tmp_path / "empty.yaml"
     empty_yaml.write_text("", encoding="utf-8")
     with pytest.raises(ValueError, match="non-empty YAML mapping"):
@@ -105,6 +113,7 @@ def test_authenticate_huggingface_handles_corrupt_secrets_safely(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan JSON kredensial rusak mengembalikan False dan warning."""
     monkeypatch.delenv("HF_TOKEN", raising=False)
     corrupt_secrets = tmp_path / "secrets.json"
     corrupt_secrets.write_text("{not_valid_json", encoding="utf-8")
@@ -117,6 +126,7 @@ def test_authenticate_huggingface_handles_corrupt_secrets_safely(
 
 
 def test_experiment_paths_creates_base_dirs_and_direct_results_dir(qwen3_paths: ExperimentPaths) -> None:
+    """Memastikan direktori dasar dan ``results`` langsung terbuat."""
     assert qwen3_paths.data_raw_dir.is_dir()
     assert qwen3_paths.data_processed_dir.is_dir()
     assert qwen3_paths.results_dir.is_dir()
@@ -125,6 +135,7 @@ def test_experiment_paths_creates_base_dirs_and_direct_results_dir(qwen3_paths: 
 
 
 def test_configure_hf_cache_env_sets_xet_guards(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Memastikan variabel cache dan guard Xet diatur lengkap."""
     for env_key in (
         "HF_HOME",
         "HF_HUB_CACHE",
@@ -148,6 +159,7 @@ def test_configure_hf_cache_env_sets_xet_guards(tmp_path: Path, monkeypatch: pyt
 
 
 def test_pipeline_script_validates_stage_and_max_tasks(project_dir: Path) -> None:
+    """Memastikan CLI menolak tahap tidak dikenal dan max_tasks nol."""
     import sys
 
     scripts_dir = str(project_dir / "scripts")

@@ -1,3 +1,5 @@
+"""Menguji rumus eksak, sifat metamorfik, dan karakterisasi parser."""
+
 import math
 
 import pandas as pd
@@ -33,6 +35,7 @@ pytestmark = [
 
 
 def test_run_mcnemar_test_matches_exact_continuity_corrected_formula() -> None:
+    """Memastikan statistik McNemar sesuai rumus terkoreksi."""
     b, c = 133, 2
     expected_chi2 = ((abs(b - c) - 1.0) ** 2) / (b + c)
     stat, pval, sig = run_mcnemar_test(b, c, alpha=0.05)
@@ -49,6 +52,7 @@ def test_run_mcnemar_test_matches_exact_continuity_corrected_formula() -> None:
 
 
 def test_compute_agreement_summary_matches_hand_calculation() -> None:
+    """Memastikan akurasi, kappa, deflasi, dan CI sesuai hitungan."""
     empty = compute_agreement_summary(pd.DataFrame())
     assert empty.n == 0
     assert empty.accuracy == 0.0
@@ -77,11 +81,13 @@ def test_compute_agreement_summary_matches_hand_calculation() -> None:
 
 
 def test_safe_cohen_kappa_handles_empty_and_constant_inputs() -> None:
+    """Memastikan input kosong atau konstan mengembalikan nol."""
     assert safe_cohen_kappa([], []) == 0.0
     assert safe_cohen_kappa([1, 1, 1], [1, 1, 1]) == 0.0
 
 
 def test_prompt_metrics_table_and_stability_edge_cases() -> None:
+    """Memastikan penanganan prompt kosong dan sampel tidak lengkap."""
     df_p1_only = pd.DataFrame(
         [
             make_pred_row(1, "logic", "P1", "AB", "A", 1, 1),
@@ -141,6 +147,7 @@ def test_metamorphic_llm_judge_oracles(
     exp_c_eq_n: bool,
     exp_sig: bool,
 ) -> None:
+    """Memastikan metrik bias sesuai pada empat oracle sintetis."""
     from qwen3_eval.metrics.breakdowns import compute_positional_bias_by_prompt
 
     n_samples = 20
@@ -166,6 +173,7 @@ def test_metamorphic_llm_judge_oracles(
 
 
 def test_permutation_invariance_and_ci_complement_invariants() -> None:
+    """Memastikan invariansi urutan baris dan komplemen CI."""
     df_a = build_oracle_predictions_df(n_samples=16, mode="primacy_a")
     df_b = build_oracle_predictions_df(n_samples=16, mode="content_resp1")
     df_mix = pd.concat(
@@ -189,6 +197,7 @@ def test_permutation_invariance_and_ci_complement_invariants() -> None:
 
 
 def test_verbosity_excludes_ties_and_handles_missing_text_columns() -> None:
+    """Memastikan sampel seri dikecualikan dari analisis panjang."""
     df_valid = pd.DataFrame(
         [
             make_pred_row(1, "math", "P1", "AB", "A", 1, 1),
@@ -211,6 +220,7 @@ def test_verbosity_excludes_ties_and_handles_missing_text_columns() -> None:
 
 
 def test_prompt_catalog_contract_preserves_placeholders() -> None:
+    """Memastikan setiap template memuat ketiga placeholder wajib."""
     cfg = load_experiment_config()
     catalog = load_prompt_catalog(cfg.prompts_config_path)
     for prompt_id in cfg.evaluation.prompts:
@@ -232,4 +242,5 @@ def test_prompt_catalog_contract_preserves_placeholders() -> None:
     ],
 )
 def test_parse_decision_adversarial_characterization(raw_output: str, expected: str) -> None:
+    """Mendokumentasikan perilaku parsing regex pada output khusus."""
     assert parse_decision(raw_output) == expected

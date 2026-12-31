@@ -1,3 +1,5 @@
+"""Membuat heatmap kontingensi posisi dan stabilitas prompt."""
+
 import logging
 from typing import List
 
@@ -28,6 +30,15 @@ def plot_positional_heatmaps(
     dpi: int,
     show_inline: bool,
 ) -> None:
+    """Mengekspor heatmap matriks kontingensi AB-BA per prompt.
+
+    Args:
+        artifacts (EvaluationArtifacts): Artefak hasil evaluasi.
+        prompts (List[str]): Daftar ID prompt yang digambar.
+        logger (logging.Logger): Logger untuk mencatat ekspor.
+        dpi (int): Resolusi gambar PNG.
+        show_inline (bool): Tampilkan grafik setelah ekspor.
+    """
     if not prompts:
         logger.warning("plot_skip | figure=positional_heatmaps | reason=empty_prompts")
         return
@@ -73,6 +84,18 @@ def plot_prompt_stability(
     dpi: int,
     show_inline: bool,
 ) -> None:
+    """Mengekspor grafik konsistensi dan flip rate lintas prompt.
+
+    Grafik menampilkan perbandingan 3-way dan berpasangan pada
+    urutan posisi utama beserta error bar 95% CI.
+
+    Args:
+        artifacts (EvaluationArtifacts): Artefak hasil evaluasi.
+        prompts (List[str]): Daftar ID prompt yang dibandingkan.
+        logger (logging.Logger): Logger untuk mencatat ekspor.
+        dpi (int): Resolusi gambar PNG.
+        show_inline (bool): Tampilkan grafik setelah ekspor.
+    """
     df_stab = artifacts.df_prompt_stab
     entries = compute_prompt_stability_rates(df_stab, prompts)
     if not entries:

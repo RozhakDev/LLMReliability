@@ -1,3 +1,5 @@
+"""Memuat LLM dan tokenizer dari Hugging Face Hub."""
+
 import logging
 import os
 from pathlib import Path
@@ -16,6 +18,7 @@ from qwen3_eval.models.runtime_utils import (
 
 
 def _resolve_active_hf_token() -> Optional[str]:
+    """Mengambil token aktif dari Hub atau variabel lingkungan."""
     try:
         from huggingface_hub import get_token as hf_get_token
 
@@ -29,6 +32,7 @@ def _resolve_active_hf_token() -> Optional[str]:
 
 
 def _resolve_hf_username(token: Optional[str]) -> str:
+    """Mengambil nama akun Hub aktif untuk kebutuhan diagnostik."""
     try:
         from huggingface_hub import whoami as hf_whoami
 
@@ -46,6 +50,7 @@ def _build_hf_load_kwargs(
     hf_token: Optional[str],
     extra: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
+    """Menyusun argumen pemuatan tokenizer atau model Hub."""
     kwargs: Dict[str, Any] = {
         "cache_dir": str(cache_dir),
         "trust_remote_code": trust_remote_code,
@@ -58,6 +63,7 @@ def _build_hf_load_kwargs(
 
 
 def _from_pretrained_16bit(hf_id: str, dtype: torch.dtype, **kwargs: Any) -> Any:
+    """Memuat bobot 16-bit dengan fallback argumen ``torch_dtype``."""
     try:
         return AutoModelForCausalLM.from_pretrained(hf_id, dtype=dtype, **kwargs)
     except TypeError:
@@ -65,6 +71,15 @@ def _from_pretrained_16bit(hf_id: str, dtype: torch.dtype, **kwargs: Any) -> Any
 
 
 def load_tokenizer_only(spec: ModelSpec, cache_dir: Path) -> Any:
+    """Memuat tokenizer tanpa mengunduh weights model.
+
+    Args:
+        spec (ModelSpec): Spesifikasi model target.
+        cache_dir (Path): Direktori cache lokal.
+
+    Returns:
+        Any: Tokenizer yang dimuat.
+    """
     hf_logging.disable_progress_bar()
     hf_token = _resolve_active_hf_token()
     tok_kwargs = _build_hf_load_kwargs(cache_dir, spec.trust_remote_code, hf_token)
@@ -77,6 +92,20 @@ def load_model_and_tokenizer(
     dtype: torch.dtype,
     logger: logging.Logger,
 ) -> Tuple[Any, Any]:
+    """Memuat LLM dan tokenizer untuk mode evaluasi.
+
+    Model diatur ke mode ``eval()``, greedy decoding diaktifkan, dan warning dicatat jika ada
+    modul model yang ter-offload atau akses repositori ditolak.
+
+    Args:
+        spec (ModelSpec): Spesifikasi model target.
+        cache_dir (Path): Direktori cache model.
+        dtype (torch.dtype): dtype pemuatan weights.
+        logger (logging.Logger): Logger untuk mencatat status.
+
+    Returns:
+        Tuple[Any, Any]: Pasangan objek model dan tokenizer.
+    """
     hf_logging.disable_progress_bar()
     hf_token = _resolve_active_hf_token()
     logger.info(

@@ -1,3 +1,5 @@
+"""Menguji tulis lewat berkas sementara, skema, dan bootstrap."""
+
 import json
 import logging
 from pathlib import Path
@@ -33,11 +35,13 @@ pytestmark = pytest.mark.unit
 
 
 def test_atomic_write_helpers_preserve_existing_file_and_clean_tmp_on_failure(tmp_path: Path) -> None:
+    """Memastikan penulisan gagal tidak merusak berkas lama."""
     target = tmp_path / "data.txt"
     atomic_write_text(target, "versi_lama")
     assert target.read_text(encoding="utf-8") == "versi_lama"
 
     def _failing_writer(temp_path: Path) -> None:
+        """Menulis sebagian isi lalu melempar error simulasi."""
         temp_path.write_text("data_rusak", encoding="utf-8")
         raise RuntimeError("Simulated disk error")
 
@@ -61,6 +65,7 @@ def test_read_valid_jsonl_records_filters_non_dict_blank_and_bad_sample_id(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan baris JSONL kosong atau tidak valid dilewati."""
     jsonl_file = tmp_path / "mixed.jsonl"
     jsonl_file.write_text(
         "\n"
@@ -81,6 +86,7 @@ def test_read_valid_jsonl_records_filters_non_dict_blank_and_bad_sample_id(
 
 
 def test_schema_validators_enforce_strict_bounds_and_forbid_extra_keys() -> None:
+    """Memastikan batas nilai dan larangan key tambahan berlaku."""
     with pytest.raises(ValidationError):
         EvaluationConfig(random_seed=42, prompts=("P1",), positions=("AB",), bootstrap_iterations=10, alpha=0.0)
     with pytest.raises(ValidationError):
@@ -121,6 +127,7 @@ def test_settings_env_file_lookup_and_unmounted_drive_fallback(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Memastikan fallback root lokal saat Drive belum di-mount."""
     missing_env = tmp_path / "does_not_exist.env"
     with pytest.raises(FileNotFoundError, match="Specified env file not found"):
         load_experiment_config(env_file=missing_env)
@@ -154,6 +161,7 @@ def test_authenticate_huggingface_precedence_and_error_handling(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan urutan sumber token dan token tidak bocor di log."""
     monkeypatch.delenv("HF_TOKEN", raising=False)
     secrets_file = tmp_path / "secrets.json"
     secrets_file.write_text(json.dumps(["not", "a", "dict"]), encoding="utf-8")
@@ -197,6 +205,7 @@ def test_mount_google_drive_and_bootstrap_environment_isolation(
     monkeypatch: pytest.MonkeyPatch,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan mount Drive dan bootstrap menghormati opsi."""
     monkeypatch.delenv("HF_HUB_DISABLE_PROGRESS_BARS", raising=False)
     monkeypatch.delenv("HF_HOME", raising=False)
     monkeypatch.delenv("HF_HUB_CACHE", raising=False)

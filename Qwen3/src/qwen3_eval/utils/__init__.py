@@ -1,3 +1,9 @@
+"""Menyediakan utilitas logging, cache disk, dan memori GPU.
+
+Utilitas GPU diekspor secara lazy agar impor ``logger`` dan
+``cache`` tidak memuat ``torch`` sebelum diperlukan.
+"""
+
 from typing import Any, Dict
 
 from qwen3_eval.utils.cache import cleanup_hf_model_cache, purge_other_hf_caches
@@ -12,6 +18,7 @@ _LAZY_EXPORTS: Dict[str, str] = {
 
 
 def __getattr__(name: str) -> Any:
+    """Memuat atribut utilitas GPU secara lazy saat diakses."""
     return resolve_lazy_export(__name__, name, _LAZY_EXPORTS)
 
 

@@ -1,3 +1,5 @@
+"""Menguji alur eksekusi CLI penyiapan data dan pipeline."""
+
 import logging
 import sys
 from pathlib import Path
@@ -13,6 +15,7 @@ pytestmark = pytest.mark.integration
 
 
 def _import_cli_module(project_dir: Path, name: str):
+    """Mengimpor skrip CLI dari direktori ``scripts`` proyek."""
     scripts_dir = str(project_dir / "scripts")
     if scripts_dir not in sys.path:
         sys.path.insert(0, scripts_dir)
@@ -26,6 +29,7 @@ def test_run_pipeline_dispatches_eval_and_plot_stages_using_cached_parquet(
     make_eval_df: Callable[[int], pd.DataFrame],
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan tahap eval dan plot memakai cache Parquet."""
     run_pipeline = _import_cli_module(project_dir, "run_pipeline")
     df_eval = make_eval_df(3)
     df_eval.to_parquet(qwen3_paths.eval_parquet_path, index=False)
@@ -60,6 +64,7 @@ def test_run_pipeline_logs_failure_and_closes_handlers(
     test_logger: logging.Logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan kegagalan dicatat dan handler tetap ditutup."""
     run_pipeline = _import_cli_module(project_dir, "run_pipeline")
     df_eval = make_eval_df(3)
     df_eval.to_parquet(qwen3_paths.eval_parquet_path, index=False)
@@ -88,6 +93,7 @@ def test_prepare_data_cli_main_invokes_loader_with_cli_flags(
     monkeypatch: pytest.MonkeyPatch,
     test_logger: logging.Logger,
 ) -> None:
+    """Memastikan flag CLI diteruskan ke fungsi penyiapan data."""
     ensure_datasets_stub(monkeypatch)
     prepare_data = _import_cli_module(project_dir, "prepare_data")
     df_eval = make_eval_df(4)

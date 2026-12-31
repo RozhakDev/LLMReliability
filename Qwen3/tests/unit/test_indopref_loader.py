@@ -1,3 +1,5 @@
+"""Menguji pemuatan, cache, deduplikasi, dan sampling dataset."""
+
 import importlib
 from dataclasses import replace
 from pathlib import Path
@@ -15,6 +17,7 @@ pytestmark = pytest.mark.unit
 
 
 def _import_loader_with_datasets_stub(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """Mengimpor loader dataset memakai stub ``datasets``."""
     ensure_datasets_stub(monkeypatch)
     return importlib.import_module("qwen3_eval.data.indopref_loader")
 
@@ -24,6 +27,7 @@ def _make_config_with_thresholds(
     min_raw: int,
     min_silver: int,
 ) -> ExperimentConfig:
+    """Membuat salinan konfigurasi dengan ambang baris kustom."""
     new_ds = qwen3_config.dataset.model_copy(
         update={"min_raw_records": min_raw, "min_silver_records": min_silver}
     )
@@ -36,6 +40,7 @@ def test_prepare_dataset_rejects_non_positive_sample_size(
     monkeypatch: pytest.MonkeyPatch,
     test_logger,
 ) -> None:
+    """Memastikan ``sample_size`` nol atau negatif ditolak."""
     loader = _import_loader_with_datasets_stub(monkeypatch)
     with pytest.raises(ValueError, match="sample_size must be >= 1"):
         loader.prepare_evaluation_dataset(qwen3_paths, test_logger, config=qwen3_config, sample_size=0)
@@ -49,6 +54,7 @@ def test_prepare_dataset_uses_valid_silver_cache_without_fetching(
     test_logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan cache valid dipakai tanpa mengunduh ulang."""
     loader = _import_loader_with_datasets_stub(monkeypatch)
     cfg = _make_config_with_thresholds(qwen3_config, min_raw=5, min_silver=6)
     df_silver = make_eval_df(6)
@@ -73,6 +79,7 @@ def test_prepare_dataset_rejects_corrupt_schema_in_silver_cache(
     monkeypatch: pytest.MonkeyPatch,
     test_logger,
 ) -> None:
+    """Memastikan cache berskema rusak melempar ``ValueError``."""
     loader = _import_loader_with_datasets_stub(monkeypatch)
     cfg = _make_config_with_thresholds(qwen3_config, min_raw=5, min_silver=6)
     df_bad = make_eval_df(6).drop(columns=["actual_score"])
@@ -90,6 +97,7 @@ def test_prepare_dataset_recovers_from_corrupt_parquet_caches_and_deduplicates(
     test_logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan cache rusak dipulihkan dan duplikat dihapus."""
     loader = _import_loader_with_datasets_stub(monkeypatch)
     cfg = _make_config_with_thresholds(qwen3_config, min_raw=6, min_silver=6)
     qwen3_paths.eval_parquet_path.write_bytes(b"not-a-valid-parquet")
@@ -124,6 +132,7 @@ def test_prepare_dataset_stratified_subsample_and_raw_cache_threshold(
     test_logger,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """Memastikan sampling terstratifikasi dan batas cache mentah."""
     loader = _import_loader_with_datasets_stub(monkeypatch)
     cfg = _make_config_with_thresholds(qwen3_config, min_raw=12, min_silver=12)
     df_too_small = make_eval_df(12)
@@ -163,6 +172,7 @@ def test_prepare_dataset_force_regenerate_and_raw_schema_failure(
     monkeypatch: pytest.MonkeyPatch,
     test_logger,
 ) -> None:
+    """Memastikan unduh ulang paksa memvalidasi skema mentah."""
     loader = _import_loader_with_datasets_stub(monkeypatch)
     cfg = _make_config_with_thresholds(qwen3_config, min_raw=5, min_silver=6)
     df_good = make_eval_df(6)
